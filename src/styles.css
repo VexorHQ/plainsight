@@ -86,3 +86,56 @@ footer{text-align:center;color:#627D98;font-size:18px;margin-top:44px}
  .card{padding:22px 18px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Ronde 1 — Siang Jernih diperdalam */
+body{background:linear-gradient(180deg,#E8F6FF 0,#F4FAFF 340px,#FDFBF2 100%)}
+.sunrays{position:fixed;top:-190px;right:-150px;width:460px;height:460px;border-radius:50%;pointer-events:none;z-index:0;
+ background:radial-gradient(circle,#FFE9A8 0 26%,rgba(255,233,168,.55) 42%,rgba(255,233,168,0) 68%);animation:sunbreathe 7s ease-in-out infinite}
+@keyframes sunbreathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.06);opacity:1}}
+.app{position:relative;z-index:1}
+.skip{position:absolute;left:-9999px;top:8px;background:#102A43;color:#fff;padding:14px 20px;border-radius:14px;font-weight:700;z-index:99}
+.skip:focus{left:8px}
+.navbadge{background:#E8A100;color:#3A2A00;border-radius:999px;min-width:30px;height:30px;display:inline-grid;place-items:center;font-size:17px;padding:0 8px}
+.modegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;margin:4px 0 14px}
+.modetile{min-height:118px;border:2.5px solid #D7EAF7;background:#fff;border-radius:24px;font:inherit;font-size:21px;font-weight:700;color:#243B53;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:transform .18s,border-color .18s,box-shadow .18s;animation:rise .5s both}
+.modetile:nth-child(2){animation-delay:40ms}.modetile:nth-child(3){animation-delay:80ms}.modetile:nth-child(4){animation-delay:120ms}
+.modetile:nth-child(5){animation-delay:160ms}.modetile:nth-child(6){animation-delay:200ms}.modetile:nth-child(7){animation-delay:240ms}
+.modetile:hover{transform:translateY(-3px);border-color:var(--c)}
+.modetile.on{border-color:var(--c);background:var(--soft);color:var(--c);box-shadow:0 12px 26px rgba(20,80,120,.14)}
+.trust{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;color:#00594F;font-size:20px;margin:0 0 20px}
+h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;margin:22px 0 10px}
+.chart{display:grid;gap:10px;margin-bottom:8px}
+.bar-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;align-items:center;gap:14px;font-size:20px}
+.bar-label{font-weight:700;color:#334E68}
+.bar-track{height:30px;background:#E6F0F8;border-radius:999px;overflow:hidden}
+.bar{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#A4133C,#E85D8A);transition:width .7s cubic-bezier(.2,.9,.25,1)}
+.bar.day{background:linear-gradient(90deg,#007A6E,#00A896)}
+.catpick{display:flex;align-items:center;gap:12px;font-weight:700;color:#486581;font-size:19px;margin-top:6px}
+.catpick select{min-height:56px;font:inherit;font-size:20px;font-weight:700;color:#0B4F7C;background:#F4FAFF;border:2px solid #B9D9EE;border-radius:14px;padding:8px 14px}
+.fix.danger{color:#B42318;border-color:#F3B8B2;background:#FFF6F5}
+.app.big .explain{font-size:36px}.app.big .fv{font-size:33px}.app.big .lead{font-size:1.3em}
+.app.big .nav button{font-size:23px}.app.big .chip{font-size:23px}
+.card{transition:box-shadow .25s}.card:hover{box-shadow:0 20px 44px rgba(20,80,120,.13)}
+.chip:hover{transform:translateY(-2px)}
+@media(max-width:640px){
+ .modegrid{grid-template-columns:repeat(2,1fr)}
+ .modetile{min-height:104px;font-size:20px}
+ .bar-row{grid-template-columns:104px 1fr;gap:8px}
+ .bar-row strong{grid-column:2}
+ .app.big .nav button{font-size:15px}
+}
+@media print{.nav,.top .ghost,.primary,.chips,.modegrid,.sunrays{display:none!important}body{background:#fff}.card{box-shadow:none}}
+
+/* Ronde 2 — cacat audit diperbaiki */
+.catpick{grid-column:1}
+.nav button{position:relative}
+@media(max-width:640px){
+ .sunrays{width:280px;height:280px;top:-120px;right:-110px;opacity:.55}
+ .navbadge{position:absolute;top:2px;right:2px;min-width:24px;height:24px;font-size:14px}
+ .row{flex-wrap:wrap}
+ .row .grow{flex:1 1 160px;min-width:0}
+ .row .fix{flex:1 1 120px;justify-content:center}
+ .top{gap:10px}.badge{font-size:16px;padding:8px 13px}
+ .logo{font-size:26px}
+}

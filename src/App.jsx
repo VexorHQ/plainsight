@@ -44,6 +44,19 @@ const Logo = () => (
   </span>
 )
 
+export const CATEGORIES = ['Bahan pokok','Lauk & protein','Sayur & buah','Minuman','Jajan','Kebersihan','Kesehatan','Lainnya']
+const CAT_RULES = [
+  ['Bahan pokok', /beras|gula|tepung|minyak|garam|mie|kopi bubuk|teh celup/i],
+  ['Lauk & protein', /\b(telur|ayam|daging|ikan|tempe|tahu|susu|keju)\b/i],
+  ['Sayur & buah', /sayur|bayam|kangkung|wortel|kentang|bawang|cabai|pisang|jeruk|apel|tomat/i],
+  ['Minuman', /es teh|kopi|jus|sirup|air mineral|teh manis/i],
+  ['Jajan', /biskuit|kerupuk|cokelat|permen|roti|gorengan/i],
+  ['Kebersihan', /sabun|sampo|deterjen|tisu|pasta gigi|sikat/i],
+  ['Kesehatan', /obat|vitamin|parasetamol|masker|plester/i],
+]
+export const classify = name => (CAT_RULES.find(([,re]) => re.test(name)) || ['Lainnya'])[0]
+const withCats = e => ({...e, items:e.items.map(it=>({...it, category:it.category||classify(it.name)}))})
+
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
 
@@ -60,7 +73,9 @@ export default function App() {
   const [speaking, setSpeaking] = useState(false)
   const [history, setHistory] = useState(() => load('ps-history', []))
   const [reminders, setReminders] = useState(() => load('ps-reminders', []))
-  const [expenses, setExpenses] = useState(() => load('ps-expenses', []))
+  const [expenses, setExpenses] = useState(() => load('ps-expenses', []).map(withCats))
+  const [catFilter, setCatFilter] = useState('Semua')
+  const [savedAction, setSavedAction] = useState(false)
   const [query, setQuery] = useState('')
   const [editIdx, setEditIdx] = useState(null)
   const [editVal, setEditVal] = useState('')
@@ -82,7 +97,7 @@ export default function App() {
   })
 
   const pickSample = s => {
-    setSample(s); setPhoto(null); setMode(s.mode); setStage(0); setConfirmDose(false); setCorrected({})
+    setSample(s); setPhoto(null); setMode(s.mode); setStage(0); setConfirmDose(false); setCorrected({}); setSavedAction(false)
     setTimeout(() => document.getElementById('stage-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
   }
 
@@ -115,8 +130,10 @@ export default function App() {
   const doAction = () => {
     if (!sample) return
     if (sample.mode === 'obat' && !confirmDose) { toast.error('Centang konfirmasi dosis dulu.'); return }
+    if (savedAction) { toast('Sudah tersimpan. Baca contoh lain untuk menambah.'); return }
+    setSavedAction(true)
     if (sample.action.kind === 'expense' && sample.expense) {
-      setExpenses(x => [{ id: Date.now(), ...sample.expense }, ...x])
+      setExpenses(x => [withCats({ id: Date.now(), ...sample.expense }), ...x])
       toast.success('Nota tersimpan di catatan Pengeluaran, hanya di perangkat ini.')
       return
     }
@@ -128,10 +145,15 @@ export default function App() {
   const fmtDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const byDay = expenses.reduce((a, e) => { a[e.date] = (a[e.date] || 0) + e.total; return a }, {})
   const byMonth = expenses.reduce((a, e) => { const k = e.date.slice(0, 7); a[k] = (a[k] || 0) + e.total; return a }, {})
+  const byCat = expenses.flatMap(e=>e.items).reduce((a,it)=>{const c=it.category||classify(it.name);a[c]=(a[c]||0)+it.price;return a},{})
+  const catMax = Math.max(1,...Object.values(byCat))
+  const dayMax = Math.max(1,...Object.values(byDay))
+  const shownExpenses = catFilter==='Semua' ? expenses : expenses.filter(e=>e.items.some(it=>(it.category||classify(it.name))===catFilter))
+  const setItemCat = (eid,idx,cat) => setExpenses(expenses.map(e=>e.id===eid?{...e,items:e.items.map((it,i)=>i===idx?{...it,category:cat}:it)}:e))
   const monthName = k => new Date(k + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
   const exportCsv = () => {
-    const rows = [['tanggal', 'toko', 'item', 'harga_item', 'total_nota']]
-    expenses.forEach(e => e.items.forEach(it => rows.push([e.date, e.store, it.name, it.price, e.total])))
+    const rows = [['tanggal', 'toko', 'item', 'kategori', 'harga_item', 'total_nota']]
+    expenses.forEach(e => e.items.forEach(it => rows.push([e.date, e.store, it.name, it.category || classify(it.name), it.price, e.total])))
     const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }))
@@ -143,7 +165,7 @@ export default function App() {
   const stages = ['Melihat gambar', 'Membaca tulisan', 'Menyusun penjelasan']
 
   return (
-    <div className={`app ${big ? 'big' : ''}`}>
+    <div className={`app ${big ? 'big' : ''}`}><a className="skip" href="#isi">Lewati ke isi</a><div className="sunrays" aria-hidden="true" />
       <Toaster position="top-center" toastOptions={{ style: { fontSize: 19, padding: '16px 20px', borderRadius: 16 } }} />
       <header className="top">
         <Logo />
@@ -153,14 +175,22 @@ export default function App() {
 
       <nav className="nav" aria-label="Utama">
         {[['baca', 'eye', 'Baca'], ['pengeluaran', 'wallet', 'Catatan'], ['riwayat', 'list', 'Riwayat'], ['pengingat', 'bell', 'Pengingat'], ['bantuan', 'help', 'Bantuan']].map(([id, ic, lb]) => (
-          <button key={id} className={page === id ? 'on' : ''} aria-current={page === id} onClick={() => setPage(id)}><Icon name={ic} size={26} />{lb}</button>
+          <button key={id} className={page === id ? 'on' : ''} aria-current={page === id} onClick={() => setPage(id)}><Icon name={ic} size={26} />{lb}{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
         ))}
       </nav>
 
-      <main key={page} className="page">
+      <main id="isi" key={page} className="page">
         {page === 'baca' && <>
           <h1>Foto label atau dokumen.<br />Kami bacakan dengan jelas.</h1>
           <p className="lead">Untuk obat, makanan, surat, dokumen warga, struk belanja, pengumuman, dan menu warung. Foto tidak dikirim ke internet.</p>
+          <div className="modegrid" role="group" aria-label="Pilih jenis bacaan">
+            {Object.entries(MODES).map(([id,mm])=>(
+              <button key={id} className={`modetile ${mode===id?'on':''}`} style={{'--c':mm.color,'--soft':mm.soft}} aria-pressed={mode===id}
+                onClick={()=>{setMode(id);const sm=SAMPLES.find(x=>x.mode===id);if(sm)pickSample(sm)}}>
+                <span className="modeicon"><Icon name={mm.icon} size={34}/></span>{mm.label}
+              </button>))}
+          </div>
+          <p className="trust"><Icon name="check" size={24}/> Tanpa akun <span aria-hidden="true">·</span> Tanpa internet <span aria-hidden="true">·</span> Huruf besar dan suara</p>
 
           <div id="stage-box" className="stage" {...dz.getRootProps()}>
             <input {...dz.getInputProps()} aria-label="Pilih foto label atau dokumen" />
@@ -242,7 +272,7 @@ export default function App() {
                     Saya sudah memeriksa dosis tertulis pada kemasan asli.
                   </label>
                 )}
-                <button className="primary" onClick={doAction}><Icon name="bell" />{sample.action.label}</button>
+                <button className="primary" onClick={doAction} aria-disabled={savedAction}><Icon name={savedAction?'check':'bell'} />{savedAction?'Sudah tersimpan':sample.action.label}</button>
                 <p className="note">{sample.action.detail}</p>
                 {sample.mode === 'obat' && <p className="note">PlainSight hanya membaca label. Untuk keputusan medis, tanya dokter atau apoteker.</p>}
               </section>
@@ -263,6 +293,24 @@ export default function App() {
           {!!expenses.length && <>
             <section className="card result rise" style={{ '--c': MODES.struk.color }}>
               <h2>Ringkasan</h2>
+              <h3>Per kategori</h3>
+              <div className="chart" role="img" aria-label={'Grafik pengeluaran per kategori: '+Object.entries(byCat).map(([k,v])=>k+' '+rp(v)).join(', ')}>
+                {Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>(
+                  <div className="bar-row" key={k}><span className="bar-label">{k}</span>
+                    <span className="bar-track"><span className="bar" style={{width:Math.max(4,Math.round(v/catMax*100))+'%'}}/></span>
+                    <strong>{rp(v)}</strong></div>))}
+              </div>
+              <h3>Per hari</h3>
+              <div className="chart" role="img" aria-label={'Grafik pengeluaran per hari: '+Object.entries(byDay).map(([k,v])=>fmtDate(k)+' '+rp(v)).join(', ')}>
+                {Object.entries(byDay).sort().slice(-7).map(([k,v])=>(
+                  <div className="bar-row" key={k}><span className="bar-label">{new Date(k+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</span>
+                    <span className="bar-track"><span className="bar day" style={{width:Math.max(4,Math.round(v/dayMax*100))+'%'}}/></span>
+                    <strong>{rp(v)}</strong></div>))}
+              </div>
+              <div className="chips" aria-label="Saring kategori">
+                {['Semua',...CATEGORIES.filter(c=>byCat[c])].map(c=>(
+                  <button key={c} className={`chip ${catFilter===c?'on':''}`} style={{'--c':'#A4133C','--soft':'#FDE8EF'}} aria-pressed={catFilter===c} onClick={()=>setCatFilter(c)}>{c}</button>))}
+              </div>
               {Object.entries(byMonth).sort().reverse().map(([k, v]) => (
                 <div className="field" key={k}><span className="fk">Total {monthName(k)}</span><span className="fv">Rp<NumberFlow value={v} locales="id-ID" /></span></div>
               ))}
@@ -271,7 +319,7 @@ export default function App() {
               ))}
               <button className="primary" onClick={exportCsv}><Icon name="download" />Unduh CSV Pengeluaran</button>
             </section>
-            {expenses.map(e => (
+            {shownExpenses.map(e => (
               <article className="card rise" key={e.id}>
                 <div className="row">
                   <span className="modeicon" style={{ '--c': MODES.struk.color, '--soft': MODES.struk.soft }}><Icon name="receipt" /></span>
@@ -279,7 +327,11 @@ export default function App() {
                   <strong className="fv">{rp(e.total)}</strong>
                 </div>
                 {e.items.map((it, i) => (
-                  <div className="field" key={i}><span className="fk">{it.name}</span><span className="fv" style={{ fontSize: 24 }}>{rp(it.price)}</span></div>
+                  <div className="field" key={i}><span className="fk">{it.name}</span><span className="fv" style={{ fontSize: 24 }}>{rp(it.price)}</span>
+                    <label className="catpick">Kategori
+                      <select value={it.category||classify(it.name)} onChange={ev=>setItemCat(e.id,i,ev.target.value)} aria-label={`Kategori ${it.name}`}>
+                        {CATEGORIES.map(c=><option key={c}>{c}</option>)}
+                      </select></label></div>
                 ))}
                 <button className="ghost wide" onClick={() => { if (confirm('Hapus catatan nota ini?')) setExpenses(expenses.filter(x => x.id !== e.id)) }}>Hapus Catatan Ini</button>
               </article>
@@ -294,7 +346,8 @@ export default function App() {
           {history.filter(h => h.title.toLowerCase().includes(query.toLowerCase())).map(h => (
             <article className="card row" key={h.id}>
               <span className="modeicon" style={{ '--c': MODES[h.mode].color, '--soft': MODES[h.mode].soft }}><Icon name={MODES[h.mode].icon} /></span>
-              <div><strong>{h.title}</strong><p className="note">{h.when}</p></div>
+              <div className="grow"><strong>{h.title}</strong><p className="note">{h.when}</p></div>
+              <button className="fix" onClick={()=>{const sm=SAMPLES.find(x=>x.mode===h.mode);setPage('baca');if(sm)setTimeout(()=>pickSample(sm),50)}}><Icon name="eye" size={24}/>Buka lagi</button>
             </article>
           ))}
           {!history.length && <p className="lead">Belum ada bacaan. Coba contoh di halaman Baca.</p>}
@@ -309,6 +362,7 @@ export default function App() {
               <span className="modeicon" style={{ '--c': MODES[r.mode].color, '--soft': MODES[r.mode].soft }}><Icon name="clock" /></span>
               <div className="grow"><strong className={r.done ? 'done' : ''}>{r.label}</strong><p className="note">{r.detail}</p></div>
               <button className="fix" onClick={() => setReminders(reminders.map(x => x.id === r.id ? { ...x, done: !x.done } : x))}><Icon name="check" size={24} />{r.done ? 'Buka lagi' : 'Selesai'}</button>
+              <button className="fix danger" aria-label={`Hapus pengingat ${r.label}`} onClick={() => { if (confirm('Hapus pengingat ini?')) setReminders(reminders.filter(x => x.id !== r.id)) }}>Hapus</button>
             </article>
           ))}
           {!reminders.length && <p className="lead">Belum ada pengingat. Baca label atau surat, lalu tekan tombol tindakannya.</p>}
