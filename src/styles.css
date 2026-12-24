@@ -1000,7 +1000,7 @@ footer{font-size:15px}
 @keyframes headflash{0%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1)}}
 /* Judul layar berganti */
 .title-swap{display:inline-block;animation:titlein .5s var(--spring) both}
-@keyframes titlein{0%{opacity:0;transform:translateY(16px) scale(.96);filter:blur(5px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes titlein{0%{opacity:0;transform:translateY(16px) scale(.96);filter:blur(5px)}60%{opacity:1}100%{opacity:1;transform:none;filter:drop-shadow(0 1px 0 rgba(255,255,255,.9)) drop-shadow(0 3px 5px rgba(7,50,60,.22)) drop-shadow(0 10px 18px rgba(7,50,60,.14))}}
 .topbar-kicker{display:flex;align-items:center;gap:8px}
 .head-dot{width:9px;height:9px;border-radius:50%;background:#00B894;flex:none;
   box-shadow:0 0 0 0 rgba(0,217,181,.55);animation:headdot 1.8s ease-out infinite}
@@ -1029,3 +1029,26 @@ footer{font-size:15px}
 }
 .appbar{position:sticky;top:10px;z-index:40}
 .topbar{top:14px;z-index:20}
+
+/* Ronde 14b: teks berkedalaman — gradient + bayangan berjenjang, isi bacaan tetap solid */
+.hero h1{background:linear-gradient(178deg,#FFFFFF 18%,#D8FFF2 52%,#8FF0D2 82%,#FFE9A8 118%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 2px 0 rgba(0,60,52,.55)) drop-shadow(0 6px 14px rgba(0,40,36,.45)) drop-shadow(0 18px 34px rgba(0,30,28,.35))}
+.hero-kicker{text-shadow:0 1px 0 rgba(0,60,52,.6),0 4px 14px rgba(0,40,36,.5)}
+.hero .lead{text-shadow:0 1px 2px rgba(0,40,36,.55),0 6px 18px rgba(0,40,36,.35)}
+.topbar-title .title-swap,.section-title,h2,.drawer-title{
+  background:linear-gradient(176deg,#123A52 8%,#0B3B4D 42%,#007A6E 96%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.9)) drop-shadow(0 3px 5px rgba(7,50,60,.22)) drop-shadow(0 10px 18px rgba(7,50,60,.14))}
+.glance strong,.expense-hero strong,.bar-row strong{
+  background:linear-gradient(176deg,#00B894 4%,#007A6E 48%,#0B3B4D 104%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.95)) drop-shadow(0 4px 7px rgba(0,90,78,.28)) drop-shadow(0 12px 20px rgba(0,70,62,.16))}
+.logo>span{background:linear-gradient(176deg,#123A52 10%,#007A6E 105%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.9)) drop-shadow(0 4px 8px rgba(7,50,60,.22))}
+.sidebar .logo>span{background:linear-gradient(176deg,#FFFFFF 12%,#B9FFE9 70%,#5EEAD4 112%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) drop-shadow(0 8px 20px rgba(0,217,181,.35))}
+.autoflow strong{text-shadow:0 1px 0 #fff,0 3px 6px rgba(7,50,60,.20)}
