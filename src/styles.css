@@ -159,3 +159,19 @@ h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;margin:22px 0 10px}
 h2[tabindex]:focus{outline:4px solid #1479C9;outline-offset:4px;border-radius:8px}
 .modegrid .modetile:last-child{grid-column:span 1}
 @media(max-width:760px){.manualgrid{grid-template-columns:1fr}}
+
+/* Ronde 6 — kualitas foto, suara lambat, grid rapi, nav mobile terbaca */
+.quality{display:grid;gap:4px;border-radius:18px;padding:18px 20px;margin:16px 0;font-size:21px}
+.quality.good{background:#E2F4F1;color:#00473F;border:2px solid #7FC8BC}
+.quality.bad{background:#FFF1E8;color:#7A2E0E;border:2px solid #F3B27A}
+.quality small{font-size:17px;opacity:.85}
+.modegrid{grid-template-columns:repeat(4,1fr)}
+.modegrid .modetile:last-child{grid-column:span 2}
+@media(max-width:640px){
+ .modegrid{grid-template-columns:repeat(2,1fr)}
+ .modegrid .modetile:last-child{grid-column:span 2;min-height:84px}
+ .nav button{font-size:15px;min-height:68px}
+ .app.big .nav button{font-size:16px}
+ .quality{font-size:20px}
+}
+@media(max-width:640px){.nav button{font-size:14px;letter-spacing:-.02em;padding:0 2px;overflow-wrap:anywhere}.app.big .nav button{font-size:15px}}

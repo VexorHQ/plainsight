@@ -81,6 +81,9 @@ export default function App() {
   const [editIdx, setEditIdx] = useState(null)
   const [editVal, setEditVal] = useState('')
   const [manual, setManual] = useState({name:'',price:'',store:'Catatan manual'})
+  const [photoQ, setPhotoQ] = useState(null)
+  const [slowVoice, setSlowVoice] = useState(() => load('ps-slow-voice', true))
+  const [expQuery, setExpQuery] = useState('')
   const timer = useRef(null)
 
   useEffect(() => save('ps-big', big), [big])
@@ -88,13 +91,35 @@ export default function App() {
   useEffect(() => save('ps-reminders', reminders), [reminders])
   useEffect(() => save('ps-expenses', expenses), [expenses])
   useEffect(() => save('ps-budget', budget), [budget])
+  useEffect(() => save('ps-slow-voice', slowVoice), [slowVoice])
+  useEffect(() => { speechSynthesis?.cancel(); setSpeaking(false) }, [page])
   useEffect(() => () => { clearInterval(timer.current); speechSynthesis?.cancel() }, [])
 
   const dz = useDropzone({
     accept: { 'image/*': [] }, multiple: false,
     onDrop: files => {
       const f = files[0]; if (!f) return
-      setPhoto(URL.createObjectURL(f)); setSample(null); setStage(0)
+      const url = URL.createObjectURL(f)
+      setPhoto(url); setSample(null); setStage(0); setPhotoQ(null)
+      const img = new Image()
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); const W = 160
+          c.width = W; c.height = Math.max(1, Math.round(W * img.height / img.width))
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height)
+          const d = x.getImageData(0, 0, c.width, c.height).data
+          let sum = 0, edges = 0, n = 0
+          const gray = i => 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2]
+          for (let j = 0; j < d.length; j += 16) { sum += gray(j); n++ }
+          for (let yy = 1; yy < c.height - 1; yy++) for (let xx = 1; xx < c.width - 1; xx++) {
+            const i = (yy*c.width+xx)*4; edges += Math.abs(gray(i) - gray(i+4)) + Math.abs(gray(i) - gray(i+c.width*4))
+          }
+          const bright = sum / n, sharp = edges / Math.max(1,(c.width-2)*(c.height-2))
+          setPhotoQ({ bright: Math.round(bright), sharp: Math.round(sharp*10)/10,
+            dark: bright < 70, brightOut: bright > 225, blurry: sharp < 6 })
+        } catch { setPhotoQ(null) }
+      }
+      img.src = url
       toast.success('Foto siap. Tekan “Bacakan untuk Saya”.')
     },
   })
@@ -125,7 +150,7 @@ export default function App() {
   const speak = text => {
     if (!('speechSynthesis' in window)) { toast.error('Suara tidak tersedia di perangkat ini.'); return }
     if (speaking) { speechSynthesis.cancel(); setSpeaking(false); return }
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID'; u.rate = 0.92
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID'; u.rate = slowVoice ? 0.82 : 1.0
     u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false)
     setSpeaking(true); speechSynthesis.speak(u)
   }
@@ -151,7 +176,7 @@ export default function App() {
   const byCat = expenses.flatMap(e=>e.items).reduce((a,it)=>{const c=it.category||classify(it.name);a[c]=(a[c]||0)+it.price;return a},{})
   const catMax = Math.max(1,...Object.values(byCat))
   const dayMax = Math.max(1,...Object.values(byDay))
-  const shownExpenses = catFilter==='Semua' ? expenses : expenses.filter(e=>e.items.some(it=>(it.category||classify(it.name))===catFilter))
+  const shownExpenses = expenses.filter(e=>(catFilter==='Semua'||e.items.some(it=>(it.category||classify(it.name))===catFilter)) && (!expQuery || (e.store+' '+e.items.map(i=>i.name).join(' ')).toLowerCase().includes(expQuery.toLowerCase())))
   const setItemCat = (eid,idx,cat) => setExpenses(expenses.map(e=>e.id===eid?{...e,items:e.items.map((it,i)=>i===idx?{...it,category:cat}:it)}:e))
   const monthName = k => new Date(k + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
   const exportCsv = () => {
@@ -178,7 +203,7 @@ export default function App() {
 
       <nav className="nav" aria-label="Utama">
         {[['baca', 'eye', 'Baca'], ['pengeluaran', 'wallet', 'Catatan'], ['riwayat', 'list', 'Riwayat'], ['pengingat', 'bell', 'Pengingat'], ['bantuan', 'help', 'Bantuan']].map(([id, ic, lb]) => (
-          <button key={id} className={page === id ? 'on' : ''} aria-current={page === id} onClick={() => setPage(id)}><Icon name={ic} size={26} />{lb}{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
+          <button key={id} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}><Icon name={ic} size={26} />{lb}{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
         ))}
       </nav>
 
@@ -227,6 +252,11 @@ export default function App() {
                   </Drawer.Content>
                 </Drawer.Portal>
               </Drawer.Root>
+              {photo && photoQ && <div className={`quality ${(photoQ.dark||photoQ.blurry||photoQ.brightOut)?'bad':'good'}`} role="status">
+                <strong>{(photoQ.dark||photoQ.blurry||photoQ.brightOut)?'Foto mungkin sulit dibaca':'Foto terlihat cukup jelas'}</strong>
+                <span>{photoQ.dark?'Terlalu gelap — pindah ke cahaya lebih terang. ':''}{photoQ.brightOut?'Terlalu silau — miringkan sedikit dari lampu. ':''}{photoQ.blurry?'Kurang tajam — pegang ponsel lebih stabil dan dekatkan. ':''}{!(photoQ.dark||photoQ.blurry||photoQ.brightOut)?'Cahaya dan ketajaman cukup untuk dicoba.':''}</span>
+                <small>Cek di perangkat ini: terang {photoQ.bright}/255 · ketajaman {photoQ.sharp}</small></div>}
+              <label className="confirm"><input type="checkbox" checked={slowVoice} onChange={e=>setSlowVoice(e.target.checked)} />Bacakan dengan suara lebih lambat</label>
               <button className="primary" onClick={read}><Icon name="ear" />Bacakan untuk Saya</button>
               {photo && !sample && <p className="note">Foto Anda dibaca model VisionPsy2 yang berjalan lokal. Di halaman demo publik ini model belum terhubung, jadi gunakan contoh di atas untuk melihat alur lengkapnya. Pipeline lokal ada di repo.</p>}
             </section>
@@ -239,6 +269,14 @@ export default function App() {
             </section>
           )}
 
+          {stage === 4 && photo && !sample && (
+            <section className="card result rise" style={{'--c':m.color}} aria-live="polite">
+              <h2 tabIndex={-1} ref={el=>el&&el.focus({preventScroll:true})}>Foto siap, model lokal belum terhubung</h2>
+              <p className="body">Di demo publik ini VisionPsy2 belum berjalan, jadi foto Anda <strong>tidak</strong> dikirim ke mana pun dan tidak ada hasil karangan. Pipeline lokal di repo membaca foto ini di perangkat pada jendela build 11–17 Januari 2027.</p>
+              <p className="body">Untuk melihat alur lengkap sekarang, coba contoh {m.label} di atas. Atau ambil foto ulang yang lebih terang dan tajam.</p>
+              <button className="primary" onClick={()=>{const sm=SAMPLES.find(x=>x.mode===mode);if(sm)pickSample(sm)}}><Icon name="eye"/>Lihat Contoh {m.label}</button>
+              <button className="ghost wide" onClick={()=>dz.open()}><Icon name="camera" size={24}/>Ambil Foto Ulang</button>
+            </section>)}
           {stage === 4 && sample && (
             <div aria-live="polite">
               <section className="card result rise" style={{ '--c': m.color }}>
@@ -337,6 +375,8 @@ export default function App() {
                 {['Semua',...CATEGORIES.filter(c=>byCat[c])].map(c=>(
                   <button key={c} className={`chip ${catFilter===c?'on':''}`} style={{'--c':'#A4133C','--soft':'#FDE8EF'}} aria-pressed={catFilter===c} onClick={()=>setCatFilter(c)}>{c}</button>))}
               </div>
+              <input className="search" type="search" placeholder="Cari toko atau item…" aria-label="Cari catatan pengeluaran" value={expQuery} onChange={e=>setExpQuery(e.target.value)} />
+              <p className="note">Menampilkan {shownExpenses.length} dari {expenses.length} catatan, total tampil {rp(shownExpenses.reduce((a,e)=>a+e.total,0))}.</p>
               {Object.entries(byMonth).sort().reverse().map(([k, v]) => (
                 <div className="field" key={k}><span className="fk">Total {monthName(k)}</span><span className="fv">Rp<NumberFlow value={v} locales="id-ID" /></span></div>
               ))}
@@ -359,7 +399,7 @@ export default function App() {
                         {CATEGORIES.map(c=><option key={c}>{c}</option>)}
                       </select></label></div>
                 ))}
-                <button className="ghost wide" onClick={() => { if (confirm('Hapus catatan nota ini?')) setExpenses(expenses.filter(x => x.id !== e.id)) }}>Hapus Catatan Ini</button>
+                <button className="ghost wide" onClick={() => { const old=expenses; setExpenses(expenses.filter(x=>x.id!==e.id)); toast('Catatan nota dihapus.',{action:{label:'Urungkan',onClick:()=>setExpenses(old)}}) }}>Hapus Catatan Ini</button>
               </article>
             ))}
           </>}
@@ -389,9 +429,10 @@ export default function App() {
               <span className="modeicon" style={{ '--c': MODES[r.mode].color, '--soft': MODES[r.mode].soft }}><Icon name="clock" /></span>
               <div className="grow"><strong className={r.done ? 'done' : ''}>{r.label}</strong><p className="note">{r.detail}</p></div>
               <button className="fix" onClick={() => setReminders(reminders.map(x => x.id === r.id ? { ...x, done: !x.done } : x))}><Icon name="check" size={24} />{r.done ? 'Buka lagi' : 'Selesai'}</button>
-              <button className="fix danger" aria-label={`Hapus pengingat ${r.label}`} onClick={() => { if (confirm('Hapus pengingat ini?')) setReminders(reminders.filter(x => x.id !== r.id)) }}>Hapus</button>
+              <button className="fix danger" aria-label={`Hapus pengingat ${r.label}`} onClick={() => { const old=reminders; setReminders(reminders.filter(x=>x.id!==r.id)); toast('Pengingat dihapus.',{action:{label:'Urungkan',onClick:()=>setReminders(old)}}) }}>Hapus</button>
             </article>
           ))}
+          {!!reminders.filter(r=>r.done).length && <button className="ghost wide" onClick={()=>{const old=reminders;setReminders(reminders.filter(r=>!r.done));toast('Pengingat selesai dibersihkan.',{action:{label:'Urungkan',onClick:()=>setReminders(old)}})}}>Bersihkan yang Sudah Selesai ({reminders.filter(r=>r.done).length})</button>}
           {!reminders.length && <p className="lead">Belum ada pengingat. Baca label atau surat, lalu tekan tombol tindakannya.</p>}
         </>}
 
