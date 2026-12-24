@@ -1587,3 +1587,70 @@ footer{font-size:13.5px}
   .eco-card{min-width:0}
   .eco-metrics>span{min-width:0}
 }
+
+/* ===== Ronde 19: ekosistem lebih kompleks — Warga, wawasan, saring aliran ===== */
+.node-warga{left:50%;top:11%;width:158px}
+.eco-map{min-height:380px}
+.eco-insights{margin-top:14px;padding:18px;border-radius:24px;border:1.5px solid var(--line);
+  background:linear-gradient(165deg,rgba(255,255,255,.96),rgba(240,246,255,.92));
+  box-shadow:var(--elev-1),inset 0 1px 0 #fff}
+.eco-insights-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.eco-insights-head h3{margin:0}
+.eco-insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.eco-insight{display:grid;gap:3px;justify-items:start;text-align:left;cursor:pointer;color:var(--ink);
+  padding:14px;border-radius:19px;border:1.5px solid color-mix(in srgb,var(--c) 32%,#fff);
+  background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--c) 7%,#fff));
+  box-shadow:var(--elev-1),inset 0 1px 0 #fff;
+  transition:transform .25s var(--spring),border-color .25s ease;
+  animation:pagerise .55s var(--spring) backwards;animation-delay:calc(var(--i,0)*60ms)}
+.eco-insight:hover{transform:translateY(-3px);border-color:var(--c)}
+.eco-insight:active{transform:scale(.97)}
+.eco-insight .eco-ic{width:36px;height:36px;border-radius:12px}
+.eco-insight strong{font-family:var(--font-ui);font-size:15px;line-height:1.35}
+.eco-insight span{font-size:13.5px;line-height:1.5;color:var(--ink-3)}
+.eco-insight small{font-size:12px;font-weight:800;color:var(--c)}
+.eco-filter{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.eco-filter button{min-height:40px;padding:7px 14px;border-radius:999px;cursor:pointer;
+  font-family:var(--font-ui);font-weight:800;font-size:13.5px;color:var(--ink-2);
+  border:1.5px solid var(--line);background:rgba(255,255,255,.85);
+  transition:transform .2s var(--spring),background .2s ease,color .2s ease}
+.eco-filter button:hover{transform:translateY(-1px)}
+.eco-filter button.on{color:#fff;border-color:transparent;
+  background:linear-gradient(145deg,var(--c,#007A6E),color-mix(in srgb,var(--c,#007A6E) 58%,#04231D));
+  box-shadow:0 10px 22px color-mix(in srgb,var(--c,#007A6E) 36%,transparent)}
+.app.theme-dark .eco-insights{background:linear-gradient(180deg,#122A24,#0E211C);border-color:rgba(94,234,212,.18);color:var(--ink)}
+.app.theme-dark .eco-insight{background:linear-gradient(180deg,#16332B,#10261F);border-color:rgba(94,234,212,.2)}
+.app.theme-dark .eco-filter button{background:#123B33;color:#B9FFE9;border-color:#2A554B}
+.app.theme-dark .eco-filter button.on{color:#fff}
+.app.reduce-motion .eco-insight{animation:none!important}
+@media(max-width:720px){
+  .eco-map{min-height:450px}
+  .node-warga{top:10%;width:128px}
+  .node-dompet,.node-sehat{top:30%}
+  .node-baca{top:56%}
+  .node-keluarga,.node-usaha{top:86%}
+  .eco-insights{padding:15px}
+  .eco-insight-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.eco-insight{animation:none!important}}
+
+/* Perbaikan audit ronde 19: peta enam node tidak boleh tumpang tindih */
+.eco-map{min-height:500px}
+.node-warga{top:13%}
+.node-dompet,.node-sehat{top:30%}
+.node-baca{top:55%}
+.node-keluarga,.node-usaha{top:84%}
+@media(max-width:720px){
+  .eco-map{min-height:620px}
+  .node-warga{top:9%}
+  .node-dompet,.node-sehat{top:28%}
+  .node-baca{top:52%}
+  .node-keluarga,.node-usaha{top:79%}
+}
+@media(max-width:720px){
+  .eco-map{min-height:690px}
+  .node-warga{top:10%}
+  .node-dompet,.node-sehat{top:31%}
+  .node-baca{top:54%}
+  .node-keluarga,.node-usaha{top:82%}
+}
