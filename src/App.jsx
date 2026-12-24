@@ -187,6 +187,8 @@ export default function App() {
   const [ecoRoom, setEcoRoom] = useState(null) // ruang sub-projek ekosistem yang dibuka
   const [flows, setFlows] = useState(() => load('ps-flows', [])) // bukti aliran data antar sub-projek
   const [ecoFilter, setEcoFilter] = useState('semua') // saring feed aliran per sub-projek
+  const [actionSnooze, setActionSnooze] = useState(() => load('ps-action-snooze', {})) // aksi rencana yang ditunda sampai tanggal tertentu
+  const [showSnoozed, setShowSnoozed] = useState(false)
   const [profileFilter, setProfileFilter] = useState('Semua')
   const [headScroll, setHeadScroll] = useState({ scrolled: false, pct: 0 })
   useEffect(() => {
@@ -223,6 +225,7 @@ export default function App() {
   useEffect(() => save('ps-auto-speak', autoSpeak), [autoSpeak])
   useEffect(() => save('ps-profile', profile), [profile])
   useEffect(() => save('ps-flows', flows), [flows])
+  useEffect(() => save('ps-action-snooze', actionSnooze), [actionSnooze])
   useEffect(() => { speechSynthesis?.cancel(); setSpeaking(false) }, [page])
   useEffect(() => () => { clearInterval(timer.current); speechSynthesis?.cancel() }, [])
   useEffect(() => {
@@ -448,7 +451,7 @@ export default function App() {
   const pageTitle = ecoRoom ? (ECOSYSTEM.find(x => x.id === ecoRoom)?.name || 'Ekosistem') : { baca:'Baca', pengeluaran:'Catatan Pengeluaran', riwayat:'Riwayat', pengingat:'Pengingat', pengaturan:'Setting' }[page]
   const navItems = [['baca','eye','Baca'],['pengeluaran','wallet','Catatan'],['riwayat','list','Riwayat'],['pengingat','bell','Jadwal'],['pengaturan','gear','Setting']]
   const exportBackup = () => {
-    const data = { app:'PlainSight', exportedAt:new Date().toISOString(), history, reminders, expenses, budget, flows, settings:{ big, autoSpeak, voiceRate, reduceMotion, highContrast, vibrate, profile, profileNames, theme } }
+    const data = { app:'PlainSight', exportedAt:new Date().toISOString(), history, reminders, expenses, budget, flows, actionSnooze, settings:{ big, autoSpeak, voiceRate, reduceMotion, highContrast, vibrate, profile, profileNames, theme } }
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
     a.download='plainsight-cadangan.json'; a.click(); URL.revokeObjectURL(a.href)
@@ -460,8 +463,9 @@ export default function App() {
       const data = JSON.parse(await file.text())
       if (data.app !== 'PlainSight' || !Array.isArray(data.history) || !Array.isArray(data.reminders) || !Array.isArray(data.expenses))
         throw new Error('bentuk')
-      const old = { history, reminders, expenses, budget, flows }
+      const old = { history, reminders, expenses, budget, flows, actionSnooze }
       setHistory(data.history.slice(0, 30)); setReminders(data.reminders); if (Array.isArray(data.flows)) setFlows(data.flows.slice(0, 60))
+      if (data.actionSnooze && typeof data.actionSnooze === 'object') setActionSnooze(data.actionSnooze)
       setExpenses(data.expenses.map(withCats)); setBudget(Math.max(0, Number(data.budget) || 0))
       if (data.settings) { const st=data.settings
         if (typeof st.big==='boolean') setBig(st.big)
@@ -474,7 +478,7 @@ export default function App() {
         if (st.profileNames) setProfileNames(n=>({ ...n, ...st.profileNames }))
         if (['system','light','dark'].includes(st.theme)) setTheme(st.theme) }
       toast.success('Cadangan dipulihkan di perangkat ini.', { action: { label: 'Urungkan', onClick: () => {
-        setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget); setFlows(old.flows || []) } } })
+        setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget); setFlows(old.flows || []); setActionSnooze(old.actionSnooze || {}) } } })
     } catch { toast.error('Berkas itu bukan cadangan PlainSight yang sah. Data Anda tidak diubah.') }
   }
   const priceFlags = expenses.flatMap(e => e.items.map(it => {
@@ -609,6 +613,93 @@ export default function App() {
     topPair && { sub: topPair[0].split('→')[1], title: 'Jalur aliran terpadat',
       detail: `${ecoById(topPair[0].split('→')[0])?.short || topPair[0].split('→')[0]} → ${ecoById(topPair[0].split('→')[1])?.short || topPair[0].split('→')[1]} sudah ${topPair[1]} kali mengalirkan data` },
   ].filter(Boolean)
+  /* Ronde 23: Rencana Prioritas Ekosistem — mesin aksi lintas sub-projek.
+     Setiap pengingat aktif dan sinyal turunan (kulakan, anggaran, harga
+     tidak wajar, obat bersamaan) diberi skor 0-100 dari tenggat, bobot
+     jenis, nilai uang, dan checklist tersisa. Alasan skor ditampilkan
+     apa adanya, aksi bisa ditunda sampai besok (tersimpan), diselesaikan
+     dari panel, atau dibuka ruang sub-projeknya. */
+  const localDate = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+  const todayStr = localDate(Date.now())
+  const tomorrowStr = localDate(Date.now() + 864e5)
+  const MODE_WEIGHT = { obat: 26, surat: 24, arsip: 22, tiket: 22, utang: 20, stok: 18, dokumen: 16, jadwal: 16, makanan: 14, belanja: 12, paket: 12, undangan: 10, pengumuman: 10, meteran: 10 }
+  const scoreAction = (mode, due, money, openItems) => {
+    const reasons = []
+    let score = MODE_WEIGHT[mode] || 10
+    reasons.push('jenis ' + (MODES[mode]?.label || mode) + ' +' + score)
+    const d = daysLeft(due)
+    if (d !== null) {
+      const pts = d < 0 ? 42 : d === 0 ? 40 : d <= 3 ? 34 : d <= 7 ? 26 : d <= 30 ? 14 : 5
+      score += pts
+      reasons.push((d < 0 ? 'lewat ' + Math.abs(d) + ' hari' : d === 0 ? 'jatuh tempo hari ini' : d + ' hari lagi') + ' +' + pts)
+    }
+    if (money > 0) {
+      const pts = money >= 500000 ? 18 : money >= 200000 ? 14 : money >= 100000 ? 10 : money >= 50000 ? 6 : 3
+      score += pts
+      reasons.push('uang terkait ' + rp(money) + ' +' + pts)
+    }
+    if (openItems > 0) {
+      const pts = Math.min(12, openItems * 3)
+      score += pts
+      reasons.push(openItems + ' item belum selesai +' + pts)
+    }
+    return { score: Math.min(100, score), reasons }
+  }
+  const planActionsAll = [
+    ...activeRem.map(r => {
+      const openItems = (r.checklist || []).filter(c => !c.done).length
+      const money = parseRp(r.detail)
+      const { score, reasons } = scoreAction(r.mode, r.due, money, openItems)
+      return { id: 'rem-' + r.id, remId: r.id, sub: (ECO_FLOWS[r.mode] || [['keluarga']])[0][0],
+        title: r.label, detail: r.detail + ' · untuk ' + pname(r.profile || 'Saya') + (r.due ? ' · ' + fmtDate(r.due) : ''),
+        score, reasons, money, due: r.due }
+    }),
+    ...(stokChecklist.some(c => !c.done) && kulakanEstimate > 0 ? [(() => {
+      const openItems = stokChecklist.filter(c => !c.done).length
+      const { score, reasons } = scoreAction('stok', null, kulakanEstimate, openItems)
+      return { id: 'turunan-kulakan', sub: 'usaha', title: 'Siapkan kulakan Usaha',
+        detail: openItems + ' item stok menipis, estimasi ' + rp(kulakanEstimate) + ' dari harga nota Dompet' + (piutangTotal >= kulakanEstimate ? ', tertutup piutang ' + rp(piutangTotal) : ''),
+        score, reasons, money: kulakanEstimate, due: null }
+    })()] : []),
+    ...(budget > 0 && monthSpent >= budget * 0.9 ? [(() => {
+      const over = monthSpent > budget
+      const { score, reasons } = scoreAction('surat', null, monthSpent, 0)
+      return { id: 'turunan-anggaran', sub: 'dompet', title: over ? 'Anggaran bulan ini terlampaui' : 'Anggaran bulan ini hampir habis',
+        detail: rp(monthSpent) + ' dari ' + rp(budget) + ' terpakai (' + Math.round(monthSpent / budget * 100) + '%)',
+        score: Math.min(100, score + (over ? 12 : 4)), reasons: [...reasons, over ? 'melewati anggaran +12' : 'di atas 90% anggaran +4'],
+        money: monthSpent, due: null }
+    })()] : []),
+    ...(priceFlags.length ? [(() => {
+      const f = priceFlags[0]
+      const { score, reasons } = scoreAction('belanja', null, f.price, priceFlags.length)
+      return { id: 'turunan-harga', sub: 'dompet', title: 'Periksa harga tidak wajar',
+        detail: f.name + ' ' + rp(f.price) + ' di ' + f.store + ', biasanya sekitar ' + rp(f.med),
+        score, reasons, money: f.price, due: null }
+    })()] : []),
+    ...(remByModes(['obat']).length > 1 ? [(() => {
+      const { score, reasons } = scoreAction('obat', null, 0, remByModes(['obat']).length)
+      return { id: 'turunan-obat', sub: 'sehat', title: 'Tanya apoteker soal obat bersamaan',
+        detail: remByModes(['obat']).length + ' pengingat obat aktif bersamaan. PlainSight tidak menilai interaksi obat.',
+        score, reasons, money: 0, due: null }
+    })()] : []),
+  ].sort((a, b) => b.score - a.score || String(a.due || '9999').localeCompare(String(b.due || '9999')))
+  const snoozedActions = planActionsAll.filter(a => actionSnooze[a.id] && actionSnooze[a.id] > todayStr)
+  const planActions = planActionsAll.filter(a => showSnoozed || !(actionSnooze[a.id] && actionSnooze[a.id] > todayStr))
+  const planGroups = [
+    ['Kerjakan dulu', planActions.filter(a => a.score >= 70)],
+    ['Minggu ini', planActions.filter(a => a.score >= 40 && a.score < 70)],
+    ['Nanti', planActions.filter(a => a.score < 40)],
+  ].filter(([, items]) => items.length)
+  const planMoney = planActions.reduce((a, x) => a + (x.money || 0), 0)
+  const snoozeAction = a => {
+    setActionSnooze(m => ({ ...m, [a.id]: tomorrowStr }))
+    toast('Aksi ditunda sampai besok: ' + a.title, { action: { label: 'Urungkan', onClick: () => setActionSnooze(m => { const n = { ...m }; delete n[a.id]; return n }) } })
+  }
+  const finishAction = a => {
+    if (!a.remId) return
+    setReminders(rs => rs.map(r => r.id === a.remId ? { ...r, done: true } : r))
+    toast.success('Selesai: ' + a.title, { action: { label: 'Urungkan', onClick: () => setReminders(rs => rs.map(r => r.id === a.remId ? { ...r, done: false } : r)) } })
+  }
   const ecoSummaryText = sub => `${sub.name}. ${sub.desc} ${ecoMetrics[sub.id].map(([v, l]) => `${l}: ${v}`).join('. ')}. Aliran masuk: ${sub.masuk.join(', ')}. Aliran keluar ke: ${sub.keluar.join(', ')}.`
 
   return (
@@ -901,7 +992,7 @@ export default function App() {
           <section className="ecosystem" aria-label="Ekosistem PlainSight">
             <div className="eco-head">
               <h2>Ekosistem PlainSight</h2>
-              <p>Enam sub-projek, satu data bersama. Sekali scan di Baca, hasilnya mengalir sendiri ke Dompet, Sehat, Keluarga, Usaha, dan Warga — lalu hasil tiap sub-projek memicu sub-projek berikutnya. Ketuk sub-projek untuk masuk ruangnya.</p>
+              <p>Enam sub-projek, satu data bersama. Sekali scan di Baca, hasilnya mengalir sendiri ke Dompet, Sehat, Keluarga, Usaha, dan Warga — lalu hasil tiap sub-projek memicu sub-projek berikutnya. Ketuk kartu sub-projek untuk masuk ruangnya.</p>
             </div>
             <div className="eco-summary" role="group" aria-label="Ringkasan ekosistem">
               <div><strong>6</strong><span>sub-projek terhubung</span></div>
@@ -909,25 +1000,46 @@ export default function App() {
               <div><strong>{ecoDataPoints}</strong><span>data bersama di perangkat</span></div>
               <div><strong>{activeRem.length}</strong><span>perlu perhatian</span></div>
             </div>
-            <div className="eco-map" aria-label="Peta jaringan ekosistem">
-              <svg className="eco-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M50 59 L17 34" /><path d="M50 59 L83 34" /><path d="M50 59 L17 85" /><path d="M50 59 L83 85" />
-                <path d="M50 59 L50 15" />
-                <path className="cross" d="M17 34 L83 85" /><path className="cross" d="M83 34 L17 85" />
-                <path className="cross" d="M17 34 L83 34" /><path className="cross" d="M17 85 L83 85" />
-                <path className="cross" d="M50 15 L17 34" /><path className="cross" d="M50 15 L83 34" />
-                <path className="cross" d="M50 15 L17 85" /><path className="cross" d="M50 15 L83 85" />
-              </svg>
-              {ECOSYSTEM.map(sub => (
-                <button key={sub.id} className={`eco-node node-${sub.id}`} style={{ '--c': sub.color }}
-                  onClick={() => openRoom(sub.id)} aria-label={`Masuk ruang ${sub.name}`}>
-                  <span className="eco-ic"><Icon name={sub.icon} size={20} /></span>
-                  <strong>{sub.short}</strong>
-                  <small>{ecoLive[sub.id]}</small>
-                </button>
-              ))}
-              <span className="eco-pulse p1" aria-hidden="true" /><span className="eco-pulse p2" aria-hidden="true" />
-              <span className="eco-pulse p3" aria-hidden="true" /><span className="eco-pulse p4" aria-hidden="true" />
+            <div className="eco-plan" aria-label="Rencana prioritas ekosistem">
+              <div className="eco-plan-head">
+                <div>
+                  <h3>Rencana Prioritas Ekosistem</h3>
+                  <p>Mesin aksi lintas sub-projek: semua pengingat dan sinyal Dompet, Sehat, Keluarga, Usaha, dan Warga diurutkan dari yang paling mendesak. Skor dan alasannya terbuka, bukan kotak hitam.</p>
+                </div>
+                {planActions.length > 0 && <button className="fix" onClick={() => speak('Rencana prioritas ekosistem. ' + planActions.slice(0, 5).map((a, i) => 'Nomor ' + (i + 1) + ', skor ' + a.score + ': ' + a.title + '. ' + a.detail).join('. '))}><Volume2Icon size={22} />Dengarkan Rencana</button>}
+              </div>
+              {planActionsAll.length === 0 && <p className="note">Belum ada aksi. Scan dokumen apa pun, lalu tindak lanjutnya masuk rencana ini otomatis terurut prioritas.</p>}
+              {planActionsAll.length > 0 && <>
+                <div className="eco-plan-sum" role="group" aria-label="Ringkasan rencana">
+                  <span>{planActions.length} aksi tampil</span>
+                  <span>skor tertinggi {planActions[0]?.score ?? 0}</span>
+                  <span>uang terkait {rp(planMoney)}</span>
+                  {snoozedActions.length > 0 && <span>{snoozedActions.length} ditunda sampai besok</span>}
+                </div>
+                {planGroups.map(([group, items]) => (
+                  <div key={group}>
+                    <p className="eco-plan-group">{group} · {items.length} aksi</p>
+                    {items.map((a, i) => (
+                      <article key={a.id} className="eco-action" style={{ '--c': ecoById(a.sub)?.color, '--i': i }} aria-label={`Aksi prioritas skor ${a.score}: ${a.title}`}>
+                        <span className="eco-score" aria-hidden="true"><b>{a.score}</b><small>skor</small></span>
+                        <div className="eco-action-main">
+                          <strong>{a.title}</strong>
+                          <p>{a.detail}</p>
+                          <span className="eco-reasons" aria-label="Alasan skor">{a.reasons.map(r => <em key={r}>{r}</em>)}</span>
+                          <span className="eco-action-btns">
+                            <button className="go" onClick={() => openRoom(a.sub)}>Buka Ruang {ecoById(a.sub)?.short}</button>
+                            {a.remId && <button onClick={() => finishAction(a)}>Selesai</button>}
+                            {actionSnooze[a.id] && actionSnooze[a.id] > todayStr
+                              ? <button onClick={() => setActionSnooze(m => { const n = { ...m }; delete n[a.id]; return n })}>Batalkan Tunda</button>
+                              : <button onClick={() => snoozeAction(a)}>Tunda Besok</button>}
+                          </span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ))}
+                {snoozedActions.length > 0 && <button className="ghost wide" onClick={() => setShowSnoozed(v => !v)}>{showSnoozed ? 'Sembunyikan yang Ditunda' : `Tampilkan yang Ditunda (${snoozedActions.length})`}</button>}
+              </>}
             </div>
             <div className="eco-grid">
               {ECOSYSTEM.map((sub, i) => (
@@ -1292,9 +1404,9 @@ export default function App() {
             <Dialog.Title className="drawer-title">Hapus semua data?</Dialog.Title>
             <Dialog.Description className="note">Riwayat bacaan, catatan pengeluaran, pengingat, dan anggaran di perangkat ini dihapus. Pengaturan huruf, suara, dan profil tetap. Sesudahnya masih bisa diurungkan dari pemberitahuan.</Dialog.Description>
             <button className="primary danger-primary" onClick={() => {
-              const old = { history, reminders, expenses, budget, flows }
+              const old = { history, reminders, expenses, budget, flows, actionSnooze }
               setHistory([]); setReminders([]); setExpenses([]); setBudget(0); setFlows([]); setWipeOpen(false)
-              toast('Semua data dihapus dari perangkat ini.', { action: { label: 'Urungkan', onClick: () => { setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget); setFlows(old.flows || []) } } })
+              toast('Semua data dihapus dari perangkat ini.', { action: { label: 'Urungkan', onClick: () => { setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget); setFlows(old.flows || []); setActionSnooze(old.actionSnooze || {}) } } })
             }}><Icon name="trash" size={26} />Ya, Hapus Semua Data</button>
             <Dialog.Close asChild><button className="ghost wide">Batal, Jangan Hapus</button></Dialog.Close>
           </Dialog.Content>

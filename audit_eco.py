@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit ekosistem ronde 19: enam sub-projek, Warga, aliran berantai, wawasan gabungan."""
+"""Audit ekosistem ronde 23: peta jaringan dihapus, Rencana Prioritas Ekosistem, enam sub-projek, Warga, aliran berantai, wawasan gabungan."""
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -26,7 +26,12 @@ def run(pw, name, viewport):
     for txt in ["Ekosistem PlainSight", "6", "sub-projek terhubung", "Aliran data terbaru",
                 "Wawasan gabungan", "Masuk Ruang Dompet", "Masuk Ruang Usaha", "Masuk Ruang Warga"]:
         assert page.get_by_text(txt, exact=False).count() >= 1, txt
-    assert page.get_by_role("button", name="Masuk ruang PlainSight Baca").count() == 1
+    # Ronde 23: peta jaringan node DIHAPUS atas permintaan Junes
+    assert page.locator(".eco-map").count() == 0, "peta jaringan masih ada"
+    assert page.locator(".eco-node").count() == 0, "node peta masih ada"
+    assert page.get_by_text("Peta jaringan ekosistem").count() == 0
+    assert page.get_by_text("Rencana Prioritas Ekosistem", exact=False).count() >= 1
+    print(name, "peta terhapus + panel rencana tampil OK")
     overflow(page, name, "hub-ekosistem")
     page.locator(".ecosystem").screenshot(path=OUT / f"{name}-ekosistem-hub.png")
     page.screenshot(path=OUT / f"{name}-viewport.png")
@@ -103,13 +108,49 @@ def run(pw, name, viewport):
         print(name, "ruang", room, "OK")
         page.get_by_role("button", name="← Kembali ke Baca").click(); page.wait_for_timeout(350)
 
-    # Peta jaringan node membuka ruang
-    page.evaluate("scrollTo(0,0)"); page.wait_for_timeout(250)
-    page.get_by_role("button", name="Masuk ruang PlainSight Usaha").click()
+    # Ronde 23: Rencana Prioritas — terurut skor, alasan terbuka, tunda persisten, selesai
+    page.evaluate("document.querySelector('.eco-plan')?.scrollIntoView()"); page.wait_for_timeout(450)
+    assert page.locator(".eco-map").count() == 0 and page.locator(".eco-node").count() == 0
+    scores = page.evaluate("Array.from(document.querySelectorAll('.eco-action .eco-score b')).map(e => Number(e.textContent))")
+    assert len(scores) >= 3, scores
+    assert scores == sorted(scores, reverse=True), f"skor tidak terurut menurun: {scores}"
+    assert page.locator(".eco-reasons em").count() >= len(scores), "alasan skor tidak tampil"
+    assert page.get_by_text("uang terkait", exact=False).count() >= 1
+    page.locator(".eco-plan").screenshot(path=OUT / f"{name}-rencana-prioritas.png")
+    print(name, "rencana terurut skor OK", scores)
+    # Tunda aksi pertama: hilang dari daftar, tersimpan, tetap hilang sesudah reload
+    first_title = page.locator(".eco-action strong").first.inner_text()
+    page.locator(".eco-action").first.get_by_role("button", name="Tunda Besok").click()
+    page.wait_for_timeout(500)
+    assert page.get_by_text("ditunda sampai besok", exact=False).count() >= 1
+    snooze = page.evaluate("JSON.parse(localStorage.getItem('ps-action-snooze') || '{}')")
+    assert len(snooze) >= 1, snooze
+    page.reload(wait_until="networkidle"); page.wait_for_timeout(600)
+    page.evaluate("document.querySelector('.eco-plan')?.scrollIntoView()"); page.wait_for_timeout(400)
+    assert page.locator(".eco-action strong", has_text=first_title).count() == 0, "aksi ditunda muncul lagi sesudah reload"
+    print(name, "tunda persisten OK", first_title, snooze)
+    # Tampilkan yang ditunda lalu batalkan tunda
+    page.get_by_role("button", name="Tampilkan yang Ditunda", exact=False).click(); page.wait_for_timeout(400)
+    assert page.locator(".eco-action strong", has_text=first_title).count() >= 1
+    page.locator(".eco-action", has_text=first_title).first.get_by_role("button", name="Batalkan Tunda").click()
+    page.wait_for_timeout(500)
+    assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('ps-action-snooze') || '{}')).length") == 0
+    print(name, "batalkan tunda OK")
+    # Selesai dari panel menandai pengingat selesai
+    done_btn = page.locator(".eco-action").first.get_by_role("button", name="Selesai")
+    if done_btn.count():
+        before = page.evaluate("JSON.parse(localStorage.getItem('ps-reminders') || '[]').filter(r => r.done).length")
+        done_btn.click(); page.wait_for_timeout(600)
+        after = page.evaluate("JSON.parse(localStorage.getItem('ps-reminders') || '[]').filter(r => r.done).length")
+        assert after == before + 1, (before, after)
+        print(name, "selesai dari panel OK", before, "->", after)
+    # Buka ruang dari aksi rencana
+    page.evaluate("document.querySelector('.eco-plan')?.scrollIntoView()"); page.wait_for_timeout(350)
+    page.locator(".eco-action").first.get_by_role("button", name="Buka Ruang", exact=False).click()
     page.wait_for_selector("text=Ruang sub-projek"); page.wait_for_timeout(400)
     page.screenshot(path=OUT / f"{name}-ekosistem-viewport.png")
-    overflow(page, name, "node-usaha")
-    print(name, "node peta OK")
+    overflow(page, name, "rencana-buka-ruang")
+    print(name, "buka ruang dari rencana OK")
     browser.close()
 
 if __name__ == "__main__":

@@ -1462,38 +1462,6 @@ footer{font-size:13.5px}
 .eco-summary strong{display:block;font-family:var(--font-num,inherit);font-size:27px;letter-spacing:-.02em;
   background:linear-gradient(180deg,var(--ink),#007A6E);-webkit-background-clip:text;background-clip:text;color:transparent}
 .eco-summary span{font-size:13px;font-weight:700;color:var(--ink-3);line-height:1.35;display:block}
-.eco-map{position:relative;min-height:340px;border-radius:28px;margin-bottom:12px;overflow:hidden;
-  border:1.5px solid var(--line);
-  background:radial-gradient(420px 220px at 50% 46%,rgba(0,168,150,.16),transparent 65%),
-    radial-gradient(300px 180px at 12% 8%,rgba(245,179,1,.18),transparent 60%),
-    radial-gradient(300px 180px at 88% 92%,rgba(190,24,93,.12),transparent 60%),
-    linear-gradient(165deg,rgba(255,255,255,.96),rgba(238,248,255,.92));
-  box-shadow:var(--elev-2),inset 0 1px 0 #fff}
-.eco-lines{position:absolute;inset:0;width:100%;height:100%}
-.eco-lines path{fill:none;stroke:rgba(0,122,110,.38);stroke-width:.55;stroke-dasharray:2.2 1.6;animation:ecodash 2.6s linear infinite}
-.eco-lines path.cross{stroke:rgba(90,120,150,.22);stroke-width:.4}
-@keyframes ecodash{to{stroke-dashoffset:-7.6}}
-.eco-node{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;
-  width:158px;padding:13px 12px;border-radius:22px;cursor:pointer;text-align:center;color:var(--ink);
-  border:1.5px solid color-mix(in srgb,var(--c) 45%,#fff);
-  background:linear-gradient(180deg,rgba(255,255,255,.97),color-mix(in srgb,var(--c) 9%,#fff));
-  box-shadow:0 16px 34px color-mix(in srgb,var(--c) 24%,transparent),inset 0 1px 0 #fff;
-  transition:transform .28s var(--spring),box-shadow .28s ease;animation:pagerise .6s var(--spring) backwards}
-.eco-node:hover{transform:translate(-50%,-54%) scale(1.04);box-shadow:0 24px 46px color-mix(in srgb,var(--c) 34%,transparent),inset 0 1px 0 #fff}
-.eco-node:active{transform:translate(-50%,-50%) scale(.97)}
-.eco-node strong{font-family:var(--font-ui);font-size:16px}
-.eco-node small{font-size:11.5px;font-weight:700;color:var(--ink-3);line-height:1.35}
-.node-baca{left:50%;top:50%;width:176px;z-index:2}
-.node-dompet{left:17%;top:21%}.node-sehat{left:83%;top:21%}
-.node-keluarga{left:17%;top:81%}.node-usaha{left:83%;top:81%}
-.eco-pulse{position:absolute;width:11px;height:11px;border-radius:50%;background:#00A896;pointer-events:none;
-  box-shadow:0 0 16px 5px rgba(0,168,150,.5);animation:ecotravel 3.4s ease-in-out infinite}
-.eco-pulse.p1{left:50%;top:50%}.eco-pulse.p2{left:50%;top:50%;animation-delay:.85s}
-.eco-pulse.p3{left:50%;top:50%;animation-delay:1.7s}.eco-pulse.p4{left:50%;top:50%;animation-delay:2.55s}
-@keyframes ecotravel{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}
-  18%{opacity:1}82%{opacity:1}100%{transform:translate(calc(-50% + var(--tx,120px)),calc(-50% + var(--ty,-90px))) scale(1);opacity:0}}
-.eco-pulse.p1{--tx:-150px;--ty:-95px}.eco-pulse.p2{--tx:150px;--ty:-95px}
-.eco-pulse.p3{--tx:-150px;--ty:100px}.eco-pulse.p4{--tx:150px;--ty:100px}
 .eco-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;margin-top:8px}
 .eco-metrics>span{padding:8px 9px;border-radius:14px;background:color-mix(in srgb,var(--c) 9%,#fff);
   border:1px solid color-mix(in srgb,var(--c) 22%,#fff);display:grid;gap:1px}
@@ -1555,22 +1523,14 @@ footer{font-size:13.5px}
 .eco-connected{margin-top:22px}
 .app.theme-dark .eco-summary>div,.app.theme-dark .eco-feed,.app.theme-dark .eco-flow{
   background:linear-gradient(180deg,#122A24,#0E211C);border-color:rgba(94,234,212,.18);color:var(--ink)}
-.app.theme-dark .eco-map{background:radial-gradient(420px 220px at 50% 46%,rgba(0,217,181,.18),transparent 65%),
-  linear-gradient(165deg,#0E2620,#081713);border-color:rgba(94,234,212,.2)}
-.app.theme-dark .eco-node{background:linear-gradient(180deg,#16332B,#10261F);color:var(--ink)}
 .app.theme-dark .eco-metrics>span{background:rgba(94,234,212,.1);border-color:rgba(94,234,212,.25)}
 .app.theme-dark .eco-metrics b{color:var(--ink)}
 .app.theme-dark .io-chip{background:#123B33;color:#B9FFE9;border-color:#2A554B}
 .app.theme-dark .io-chip.out{background:#2A2410;color:#FFE9A8;border-color:#554A1E}
-.app.reduce-motion .eco-lines path,.app.reduce-motion .eco-pulse,.app.reduce-motion .flow-arrow,.app.reduce-motion .io-arrow{animation:none!important}
+.app.reduce-motion .flow-arrow,.app.reduce-motion .io-arrow{animation:none!important}
 @media(max-width:720px){
   .eco-summary{grid-template-columns:1fr 1fr}
   .eco-summary strong{font-size:23px}
-  .eco-map{min-height:400px}
-  .eco-node{width:128px;padding:11px 8px;border-radius:19px}
-  .node-baca{width:142px}
-  .node-dompet{left:24%}.node-sehat{left:76%}.node-keluarga{left:24%}.node-usaha{left:76%}
-  .eco-node small{font-size:10.5px}
   .eco-metrics{grid-template-columns:1fr 1fr 1fr}
   .eco-metrics b{font-size:13.5px}
   .eco-room-hero{padding:22px 18px 20px;border-radius:26px}
@@ -1578,7 +1538,7 @@ footer{font-size:13.5px}
   .io-arrow{transform:rotate(90deg);justify-self:center;padding-top:0}
 }
 @media(prefers-reduced-motion:reduce){
-  .eco-lines path,.eco-pulse,.flow-arrow,.io-arrow,.eco-summary>div,.eco-node{animation:none!important}
+  .flow-arrow,.io-arrow,.eco-summary>div{animation:none!important}
 }
 /* Perbaikan audit ronde 18: kartu ekosistem mobile satu kolom penuh,
    metrik tiga kolom tidak boleh memaksa kartu keluar layar. */
@@ -1589,8 +1549,6 @@ footer{font-size:13.5px}
 }
 
 /* ===== Ronde 19: ekosistem lebih kompleks — Warga, wawasan, saring aliran ===== */
-.node-warga{left:50%;top:11%;width:158px}
-.eco-map{min-height:380px}
 .eco-insights{margin-top:14px;padding:18px;border-radius:24px;border:1.5px solid var(--line);
   background:linear-gradient(165deg,rgba(255,255,255,.96),rgba(240,246,255,.92));
   box-shadow:var(--elev-1),inset 0 1px 0 #fff}
@@ -1624,64 +1582,10 @@ footer{font-size:13.5px}
 .app.theme-dark .eco-filter button.on{color:#fff}
 .app.reduce-motion .eco-insight{animation:none!important}
 @media(max-width:720px){
-  .eco-map{min-height:450px}
-  .node-warga{top:10%;width:128px}
-  .node-dompet,.node-sehat{top:30%}
-  .node-baca{top:56%}
-  .node-keluarga,.node-usaha{top:86%}
   .eco-insights{padding:15px}
   .eco-insight-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.eco-insight{animation:none!important}}
-
-/* Perbaikan audit ronde 19: peta enam node tidak boleh tumpang tindih */
-.eco-map{min-height:500px}
-.node-warga{top:13%}
-.node-dompet,.node-sehat{top:30%}
-.node-baca{top:55%}
-.node-keluarga,.node-usaha{top:84%}
-@media(max-width:720px){
-  .eco-map{min-height:620px}
-  .node-warga{top:9%}
-  .node-dompet,.node-sehat{top:28%}
-  .node-baca{top:52%}
-  .node-keluarga,.node-usaha{top:79%}
-}
-@media(max-width:720px){
-  .eco-map{min-height:690px}
-  .node-warga{top:10%}
-  .node-dompet,.node-sehat{top:31%}
-  .node-baca{top:54%}
-  .node-keluarga,.node-usaha{top:82%}
-}
-
-/* ===== Ronde 20: peta ekosistem ringkas (permintaan Junes dari screenshot mobile) ===== */
-.eco-map{min-height:380px;border-radius:24px}
-.eco-node{width:124px;padding:9px 8px;border-radius:18px;gap:1px}
-.eco-node .eco-ic{width:32px;height:32px;border-radius:11px}
-.eco-node .eco-ic svg{width:17px;height:17px}
-.eco-node strong{font-size:14px;line-height:1.2}
-.eco-node small{font-size:10.5px;line-height:1.3}
-.node-warga{top:15.5%;width:124px}
-.node-dompet,.node-sehat{top:34%}
-.node-baca{top:59%;width:140px}
-.node-keluarga,.node-usaha{top:85%}
-.eco-pulse.p1{--tx:-110px;--ty:-70px}.eco-pulse.p2{--tx:110px;--ty:-70px}
-.eco-pulse.p3{--tx:-110px;--ty:72px}.eco-pulse.p4{--tx:110px;--ty:72px}
-@media(max-width:720px){
-  .eco-map{min-height:460px;border-radius:22px}
-  .eco-node{width:104px;padding:8px 6px;border-radius:16px}
-  .eco-node .eco-ic{width:30px;height:30px;border-radius:10px}
-  .eco-node .eco-ic svg{width:16px;height:16px}
-  .eco-node strong{font-size:13.5px}
-  .eco-node small{font-size:9.5px;line-height:1.3}
-  .node-warga{top:12%;width:104px}
-  .node-dompet,.node-sehat{top:33.5%}
-  .node-baca{top:58%;width:112px}
-  .node-keluarga,.node-usaha{top:84%}
-  .eco-pulse.p1{--tx:-82px;--ty:-88px}.eco-pulse.p2{--tx:82px;--ty:-88px}
-  .eco-pulse.p3{--tx:-82px;--ty:92px}.eco-pulse.p4{--tx:82px;--ty:92px}
-}
 
 /* ===== Ronde 21: headbar & navbar menempel logis, tidak mengambang =====
    Sidebar menempel penuh tepi kiri, topbar/appbar menempel tepi atas,
@@ -1746,3 +1650,56 @@ footer{font-size:13.5px}
 .glance .fix{justify-self:end}
 .schedule-chips{display:inline-flex;flex-wrap:wrap;gap:8px;vertical-align:middle}
 @media(max-width:720px){.field:has(.catfix){grid-template-columns:minmax(0,1fr) auto}}
+
+/* ===== Ronde 23: peta jaringan dihapus atas permintaan Junes.
+   Ruang beranda dipakai Rencana Prioritas Ekosistem: mesin aksi lintas
+   sub-projek dengan skor transparan, alasan, tunda, dan selesai. ===== */
+.eco-plan{margin:0 0 14px;padding:18px;border-radius:24px;border:1.5px solid var(--line);
+  background:linear-gradient(165deg,rgba(255,255,255,.97),rgba(232,247,243,.92));
+  box-shadow:var(--elev-2),inset 0 1px 0 #fff}
+.eco-plan-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.eco-plan-head h3{margin:0}
+.eco-plan-head p{margin:4px 0 0;color:var(--ink-3);font-weight:600;font-size:14px;line-height:1.5;max-width:56ch}
+.eco-plan-sum{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.eco-plan-sum span{padding:6px 12px;border-radius:999px;background:#E7F5F1;color:#00594F;
+  border:1.5px solid #BFE6DC;font-size:13px;font-weight:800}
+.eco-plan-group{margin:14px 0 6px;font-family:var(--font-ui);font-size:14px;font-weight:900;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.eco-action{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;width:100%;
+  padding:14px;margin-top:9px;border-radius:19px;border:1.5px solid color-mix(in srgb,var(--c) 34%,#fff);
+  background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--c) 6%,#fff));
+  box-shadow:var(--elev-1),inset 0 1px 0 #fff;animation:pagerise .5s var(--spring) backwards;
+  animation-delay:calc(var(--i,0)*55ms)}
+.eco-score{display:grid;justify-items:center;gap:1px;min-width:58px;padding:9px 6px;border-radius:16px;color:#fff;
+  background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 55%,#04231D));
+  box-shadow:0 12px 24px color-mix(in srgb,var(--c) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+.eco-score b{font-family:var(--font-num,inherit);font-size:23px;line-height:1}
+.eco-score small{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.eco-action-main{min-width:0}
+.eco-action-main strong{display:block;font-family:var(--font-ui);font-size:16px;line-height:1.35}
+.eco-action-main p{margin:3px 0 0;font-size:14px;line-height:1.5;color:var(--ink-3);font-weight:600}
+.eco-reasons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.eco-reasons em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--c);
+  padding:3px 9px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--c) 55%,#fff)}
+.eco-action-btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.eco-action-btns button{min-height:46px;padding:9px 15px;border-radius:14px;cursor:pointer;
+  font-family:var(--font-ui);font-weight:800;font-size:14px;border:1.5px solid var(--line);
+  background:rgba(255,255,255,.9);color:var(--ink);transition:transform .2s var(--spring)}
+.eco-action-btns button:hover{transform:translateY(-1px)}
+.eco-action-btns button:active{transform:scale(.97)}
+.eco-action-btns .go{color:#fff;border-color:transparent;
+  background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 58%,#04231D));
+  box-shadow:0 10px 22px color-mix(in srgb,var(--c) 34%,transparent)}
+.app.theme-dark .eco-plan{background:linear-gradient(180deg,#122A24,#0E211C);border-color:rgba(94,234,212,.18);color:var(--ink)}
+.app.theme-dark .eco-action{background:linear-gradient(180deg,#16332B,#10261F);border-color:rgba(94,234,212,.2)}
+.app.theme-dark .eco-plan-sum span{background:#123B33;color:#B9FFE9;border-color:#2A554B}
+.app.theme-dark .eco-action-btns button{background:#123B33;color:#B9FFE9;border-color:#2A554B}
+.app.theme-dark .eco-action-btns .go{color:#fff}
+.app.reduce-motion .eco-action{animation:none!important}
+@media(max-width:720px){
+  .eco-plan{padding:15px}
+  .eco-action{grid-template-columns:auto 1fr;gap:10px;padding:12px}
+  .eco-score{min-width:52px}
+  .eco-action-btns button{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){.eco-action{animation:none!important}}
