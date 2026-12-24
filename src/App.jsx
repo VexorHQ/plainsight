@@ -752,95 +752,6 @@ export default function App() {
             <li><span>2</span><strong>Bacakan</strong><small>suara jelas</small></li>
             <li><span>3</span><strong>Catat</strong><small>otomatis</small></li>
           </ol>
-          <section className="ecosystem" aria-label="Ekosistem PlainSight">
-            <div className="eco-head">
-              <h2>Ekosistem PlainSight</h2>
-              <p>Enam sub-projek, satu data bersama. Sekali scan di Baca, hasilnya mengalir sendiri ke Dompet, Sehat, Keluarga, Usaha, dan Warga — lalu hasil tiap sub-projek memicu sub-projek berikutnya. Ketuk sub-projek untuk masuk ruangnya.</p>
-            </div>
-            <div className="eco-summary" role="group" aria-label="Ringkasan ekosistem">
-              <div><strong>6</strong><span>sub-projek terhubung</span></div>
-              <div><strong>{derivedFlows.length}</strong><span>aliran data tercatat</span></div>
-              <div><strong>{ecoDataPoints}</strong><span>data bersama di perangkat</span></div>
-              <div><strong>{activeRem.length}</strong><span>perlu perhatian</span></div>
-            </div>
-            <div className="eco-map" aria-label="Peta jaringan ekosistem">
-              <svg className="eco-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M50 59 L17 34" /><path d="M50 59 L83 34" /><path d="M50 59 L17 85" /><path d="M50 59 L83 85" />
-                <path d="M50 59 L50 15" />
-                <path className="cross" d="M17 34 L83 85" /><path className="cross" d="M83 34 L17 85" />
-                <path className="cross" d="M17 34 L83 34" /><path className="cross" d="M17 85 L83 85" />
-                <path className="cross" d="M50 15 L17 34" /><path className="cross" d="M50 15 L83 34" />
-                <path className="cross" d="M50 15 L17 85" /><path className="cross" d="M50 15 L83 85" />
-              </svg>
-              {ECOSYSTEM.map(sub => (
-                <button key={sub.id} className={`eco-node node-${sub.id}`} style={{ '--c': sub.color }}
-                  onClick={() => openRoom(sub.id)} aria-label={`Masuk ruang ${sub.name}`}>
-                  <span className="eco-ic"><Icon name={sub.icon} size={20} /></span>
-                  <strong>{sub.short}</strong>
-                  <small>{ecoLive[sub.id]}</small>
-                </button>
-              ))}
-              <span className="eco-pulse p1" aria-hidden="true" /><span className="eco-pulse p2" aria-hidden="true" />
-              <span className="eco-pulse p3" aria-hidden="true" /><span className="eco-pulse p4" aria-hidden="true" />
-            </div>
-            <div className="eco-grid">
-              {ECOSYSTEM.map((sub, i) => (
-                <article key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }}>
-                  <span className="eco-ic"><Icon name={sub.icon} size={22} /></span>
-                  <strong>{sub.name}</strong>
-                  <small className="eco-who">{sub.forWho}</small>
-                  <span className="eco-desc">{sub.desc}</span>
-                  <span className="eco-metrics">
-                    {ecoMetrics[sub.id].map(([v, l]) => <span key={l}><b>{v}</b><small>{l}</small></span>)}
-                  </span>
-                  <span className="eco-links" aria-label={`Terhubung ke ${sub.keluar.join(', ')}`}>
-                    {sub.keluar.map(k => <em key={k}>→ {k}</em>)}
-                  </span>
-                  <span className="eco-live"><span className="dot" />{ecoLive[sub.id]}</span>
-                  <button className="eco-enter" onClick={() => openRoom(sub.id)}>Masuk Ruang {sub.short}</button>
-                </article>
-              ))}
-            </div>
-            <div className="eco-insights" aria-label="Wawasan gabungan ekosistem">
-              <div className="eco-insights-head">
-                <h3>Wawasan gabungan</h3>
-                {ecoInsights.length > 0 && <button className="fix" onClick={() => speak('Wawasan gabungan ekosistem PlainSight. ' + ecoInsights.map(i => i.title + ': ' + i.detail).join('. '))}><Volume2Icon size={22} />Dengarkan Wawasan</button>}
-              </div>
-              {ecoInsights.length === 0 && <p className="note">Belum ada wawasan. Scan beberapa dokumen dari sub-projek berbeda, lalu kesimpulan gabungannya muncul di sini.</p>}
-              <div className="eco-insight-grid">
-                {ecoInsights.map((ins, i) => (
-                  <button key={ins.title} className="eco-insight" style={{ '--c': ecoById(ins.sub)?.color, '--i': i }} onClick={() => openRoom(ins.sub)}>
-                    <span className="eco-ic"><Icon name={ecoById(ins.sub)?.icon || 'eye'} size={20} /></span>
-                    <strong>{ins.title}</strong>
-                    <span>{ins.detail}</span>
-                    <small>{ecoById(ins.sub)?.name} →</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="eco-feed" aria-label="Aliran data terbaru antar sub-projek">
-              <h3>Aliran data terbaru</h3>
-              <div className="eco-filter" role="group" aria-label="Saring aliran per sub-projek">
-                <button className={ecoFilter === 'semua' ? 'on' : ''} aria-pressed={ecoFilter === 'semua'} onClick={() => setEcoFilter('semua')}>Semua</button>
-                {ECOSYSTEM.map(sub => (
-                  <button key={sub.id} className={ecoFilter === sub.id ? 'on' : ''} aria-pressed={ecoFilter === sub.id}
-                    style={{ '--c': sub.color }} onClick={() => setEcoFilter(sub.id)}>{sub.short}</button>
-                ))}
-              </div>
-              {derivedFlows.length === 0 && <p className="note">Belum ada aliran. Scan satu dokumen, lalu lihat hasilnya mengalir ke sub-projek lain di sini.</p>}
-              {derivedFlows.filter(f => ecoFilter === 'semua' || f.from === ecoFilter || f.to === ecoFilter).slice(0, 6).map(f => (
-                <button key={f.id} className="eco-flow" onClick={() => openRoom(f.to)}>
-                  <span className="flow-route">
-                    <b style={{ '--c': ecoById(f.from)?.color }}>{ecoById(f.from)?.short || f.from}</b>
-                    <span className="flow-arrow" aria-hidden="true">→</span>
-                    <b style={{ '--c': ecoById(f.to)?.color }}>{ecoById(f.to)?.short || f.to}</b>
-                  </span>
-                  <span className="flow-what">{f.what}</span>
-                  <small>{MODES[f.mode]?.label || f.mode} · {f.when}{f.depth === 2 ? ' · aliran berantai' : ''}</small>
-                </button>
-              ))}
-            </div>
-          </section>
           {(expenses.length > 0 || reminders.some(r => !r.done)) && (
             <section className="glance rise" aria-label="Ringkasan otomatis">
               <div><strong>{rp(expenses.reduce((a,e)=>a+e.total,0))}</strong><span>total pengeluaran tercatat otomatis</span></div>
@@ -987,6 +898,95 @@ export default function App() {
               </details>
             </div>
           )}
+          <section className="ecosystem" aria-label="Ekosistem PlainSight">
+            <div className="eco-head">
+              <h2>Ekosistem PlainSight</h2>
+              <p>Enam sub-projek, satu data bersama. Sekali scan di Baca, hasilnya mengalir sendiri ke Dompet, Sehat, Keluarga, Usaha, dan Warga — lalu hasil tiap sub-projek memicu sub-projek berikutnya. Ketuk sub-projek untuk masuk ruangnya.</p>
+            </div>
+            <div className="eco-summary" role="group" aria-label="Ringkasan ekosistem">
+              <div><strong>6</strong><span>sub-projek terhubung</span></div>
+              <div><strong>{derivedFlows.length}</strong><span>aliran data tercatat</span></div>
+              <div><strong>{ecoDataPoints}</strong><span>data bersama di perangkat</span></div>
+              <div><strong>{activeRem.length}</strong><span>perlu perhatian</span></div>
+            </div>
+            <div className="eco-map" aria-label="Peta jaringan ekosistem">
+              <svg className="eco-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M50 59 L17 34" /><path d="M50 59 L83 34" /><path d="M50 59 L17 85" /><path d="M50 59 L83 85" />
+                <path d="M50 59 L50 15" />
+                <path className="cross" d="M17 34 L83 85" /><path className="cross" d="M83 34 L17 85" />
+                <path className="cross" d="M17 34 L83 34" /><path className="cross" d="M17 85 L83 85" />
+                <path className="cross" d="M50 15 L17 34" /><path className="cross" d="M50 15 L83 34" />
+                <path className="cross" d="M50 15 L17 85" /><path className="cross" d="M50 15 L83 85" />
+              </svg>
+              {ECOSYSTEM.map(sub => (
+                <button key={sub.id} className={`eco-node node-${sub.id}`} style={{ '--c': sub.color }}
+                  onClick={() => openRoom(sub.id)} aria-label={`Masuk ruang ${sub.name}`}>
+                  <span className="eco-ic"><Icon name={sub.icon} size={20} /></span>
+                  <strong>{sub.short}</strong>
+                  <small>{ecoLive[sub.id]}</small>
+                </button>
+              ))}
+              <span className="eco-pulse p1" aria-hidden="true" /><span className="eco-pulse p2" aria-hidden="true" />
+              <span className="eco-pulse p3" aria-hidden="true" /><span className="eco-pulse p4" aria-hidden="true" />
+            </div>
+            <div className="eco-grid">
+              {ECOSYSTEM.map((sub, i) => (
+                <article key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }}>
+                  <span className="eco-ic"><Icon name={sub.icon} size={22} /></span>
+                  <strong>{sub.name}</strong>
+                  <small className="eco-who">{sub.forWho}</small>
+                  <span className="eco-desc">{sub.desc}</span>
+                  <span className="eco-metrics">
+                    {ecoMetrics[sub.id].map(([v, l]) => <span key={l}><b>{v}</b><small>{l}</small></span>)}
+                  </span>
+                  <span className="eco-links" aria-label={`Terhubung ke ${sub.keluar.join(', ')}`}>
+                    {sub.keluar.map(k => <em key={k}>→ {k}</em>)}
+                  </span>
+                  <span className="eco-live"><span className="dot" />{ecoLive[sub.id]}</span>
+                  <button className="eco-enter" onClick={() => openRoom(sub.id)}>Masuk Ruang {sub.short}</button>
+                </article>
+              ))}
+            </div>
+            <div className="eco-insights" aria-label="Wawasan gabungan ekosistem">
+              <div className="eco-insights-head">
+                <h3>Wawasan gabungan</h3>
+                {ecoInsights.length > 0 && <button className="fix" onClick={() => speak('Wawasan gabungan ekosistem PlainSight. ' + ecoInsights.map(i => i.title + ': ' + i.detail).join('. '))}><Volume2Icon size={22} />Dengarkan Wawasan</button>}
+              </div>
+              {ecoInsights.length === 0 && <p className="note">Belum ada wawasan. Scan beberapa dokumen dari sub-projek berbeda, lalu kesimpulan gabungannya muncul di sini.</p>}
+              <div className="eco-insight-grid">
+                {ecoInsights.map((ins, i) => (
+                  <button key={ins.title} className="eco-insight" style={{ '--c': ecoById(ins.sub)?.color, '--i': i }} onClick={() => openRoom(ins.sub)}>
+                    <span className="eco-ic"><Icon name={ecoById(ins.sub)?.icon || 'eye'} size={20} /></span>
+                    <strong>{ins.title}</strong>
+                    <span>{ins.detail}</span>
+                    <small>{ecoById(ins.sub)?.name} →</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="eco-feed" aria-label="Aliran data terbaru antar sub-projek">
+              <h3>Aliran data terbaru</h3>
+              <div className="eco-filter" role="group" aria-label="Saring aliran per sub-projek">
+                <button className={ecoFilter === 'semua' ? 'on' : ''} aria-pressed={ecoFilter === 'semua'} onClick={() => setEcoFilter('semua')}>Semua</button>
+                {ECOSYSTEM.map(sub => (
+                  <button key={sub.id} className={ecoFilter === sub.id ? 'on' : ''} aria-pressed={ecoFilter === sub.id}
+                    style={{ '--c': sub.color }} onClick={() => setEcoFilter(sub.id)}>{sub.short}</button>
+                ))}
+              </div>
+              {derivedFlows.length === 0 && <p className="note">Belum ada aliran. Scan satu dokumen, lalu lihat hasilnya mengalir ke sub-projek lain di sini.</p>}
+              {derivedFlows.filter(f => ecoFilter === 'semua' || f.from === ecoFilter || f.to === ecoFilter).slice(0, 6).map(f => (
+                <button key={f.id} className="eco-flow" onClick={() => openRoom(f.to)}>
+                  <span className="flow-route">
+                    <b style={{ '--c': ecoById(f.from)?.color }}>{ecoById(f.from)?.short || f.from}</b>
+                    <span className="flow-arrow" aria-hidden="true">→</span>
+                    <b style={{ '--c': ecoById(f.to)?.color }}>{ecoById(f.to)?.short || f.to}</b>
+                  </span>
+                  <span className="flow-what">{f.what}</span>
+                  <small>{MODES[f.mode]?.label || f.mode} · {f.when}{f.depth === 2 ? ' · aliran berantai' : ''}</small>
+                </button>
+              ))}
+            </div>
+          </section>
         </>}
 
         {page === 'pengeluaran' && <>
