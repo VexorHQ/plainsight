@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Audit ekosistem ronde 23: peta jaringan dihapus, Rencana Prioritas Ekosistem, enam sub-projek, Warga, aliran berantai, wawasan gabungan."""
+"""Ecosystem audit (round 27): seven sub-projects incl. PlainSight Learn,
+no network map, Ecosystem Priority Plan, chained flows, combined insights.
+English UI; navbar clicks go through aria-label (icon-only inactive tabs)."""
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -13,7 +15,7 @@ def overflow(page, name, label):
 
 def scan(page, chip):
     page.get_by_role("button", name=chip, exact=True).first.click()
-    page.wait_for_selector("text=Penjelasan sederhana", timeout=9000)
+    page.wait_for_selector("text=Simple explanation", timeout=9000)
     page.wait_for_timeout(350)
 
 def run(pw, name, viewport):
@@ -22,52 +24,71 @@ def run(pw, name, viewport):
     page.goto(URL, wait_until="networkidle"); page.wait_for_timeout(500)
     page.evaluate("localStorage.clear()")
     page.reload(wait_until="networkidle"); page.wait_for_timeout(600)
-    # Hub ekosistem tampil lengkap
-    for txt in ["Ekosistem PlainSight", "6", "sub-projek terhubung", "Aliran data terbaru",
-                "Wawasan gabungan", "Masuk Ruang Dompet", "Masuk Ruang Usaha", "Masuk Ruang Warga"]:
+    # Ecosystem hub complete, seven sub-projects including Learn
+    for txt in ["PlainSight Ecosystem", "7", "connected sub-projects", "Latest data flows",
+                "Combined insights", "Enter Wallet Room", "Enter Business Room",
+                "Enter Civic Room", "Enter Learn Room", "PlainSight Learn"]:
         assert page.get_by_text(txt, exact=False).count() >= 1, txt
-    # Ronde 23: peta jaringan node DIHAPUS atas permintaan Junes
-    assert page.locator(".eco-map").count() == 0, "peta jaringan masih ada"
-    assert page.locator(".eco-node").count() == 0, "node peta masih ada"
-    assert page.get_by_text("Peta jaringan ekosistem").count() == 0
-    assert page.get_by_text("Rencana Prioritas Ekosistem", exact=False).count() >= 1
-    print(name, "peta terhapus + panel rencana tampil OK")
-    overflow(page, name, "hub-ekosistem")
+    assert page.locator(".eco-map").count() == 0, "network map still present"
+    assert page.locator(".eco-node").count() == 0, "map nodes still present"
+    assert page.get_by_text("Ecosystem Priority Plan", exact=False).count() >= 1
+    print(name, "no map + priority plan + Learn present OK")
+    overflow(page, name, "ecosystem-hub")
     page.locator(".ecosystem").screenshot(path=OUT / f"{name}-ekosistem-hub.png")
     page.screenshot(path=OUT / f"{name}-viewport.png")
-    print(name, "hub ekosistem OK")
+    print(name, "ecosystem hub OK")
 
-    # Alur lintas nyata: checklist belanja Keluarga tercetang oleh nota Dompet
-    scan(page, "Contoh Daftar Belanja")
-    page.wait_for_selector("text=Checklist sudah dibuat otomatis")
-    scan(page, "Contoh Stok Warung")
-    page.wait_for_selector("text=Checklist sudah dibuat otomatis")
-    scan(page, "Contoh Struk")
-    page.wait_for_selector("text=Pengeluaran sudah tercatat otomatis")
+    # Real cross flow: Family shopping checklist ticked by a Wallet receipt
+    scan(page, "Sample Shopping List")
+    page.wait_for_selector("text=Checklist created automatically")
+    scan(page, "Sample Shop Stock")
+    page.wait_for_selector("text=Checklist created automatically")
+    scan(page, "Sample Receipt")
+    page.wait_for_selector("text=Expense recorded automatically")
     data = page.evaluate("""() => ({
       flows: JSON.parse(localStorage.getItem('ps-flows') || '[]'),
       reminders: JSON.parse(localStorage.getItem('ps-reminders') || '[]'),
       expenses: JSON.parse(localStorage.getItem('ps-expenses') || '[]') })""")
-    belanja = [r for r in data["reminders"] if r["mode"] == "belanja"][0]
-    checked = [c["label"] for c in belanja["checklist"] if c["done"]]
-    assert "Beras 5 kg" in checked and "Telur 1 kg" in checked, checked
-    stok = [r for r in data["reminders"] if r["mode"] == "stok"][0]
-    stok_checked = [c["label"] for c in stok["checklist"] if c["done"]]
-    assert "Telur" in stok_checked and "Beras 5 kg" in stok_checked, stok_checked
-    print(name, "nota mencentang kulakan Usaha OK", stok_checked)
+    shopping = [r for r in data["reminders"] if r["mode"] == "belanja"][0]
+    checked = [c["label"] for c in shopping["checklist"] if c["done"]]
+    assert "Rice 5 kg" in checked and "Eggs 1 kg" in checked, checked
+    stock = [r for r in data["reminders"] if r["mode"] == "stok"][0]
+    stock_checked = [c["label"] for c in stock["checklist"] if c["done"]]
+    assert "Eggs" in stock_checked and "Rice 5 kg" in stock_checked, stock_checked
+    print(name, "receipt ticks Business stock-up OK", stock_checked)
     tos = {f["to"] for f in data["flows"]}
     assert {"dompet", "keluarga", "usaha"} <= tos, data["flows"]
-    assert any("tercetang otomatis" in f["what"] for f in data["flows"]), data["flows"]
-    print(name, "aliran lintas OK", checked, "flows", len(data["flows"]))
+    assert any("ticked automatically" in f["what"] for f in data["flows"]), data["flows"]
+    print(name, "cross flows OK", checked, "flows", len(data["flows"]))
+
+    # PlainSight Learn: homework checklist + report card, flows with proof
+    scan(page, "Sample Homework")
+    page.wait_for_selector("text=Checklist created automatically")
+    scan(page, "Sample Report Card")
+    page.wait_for_selector("text=Reminder created automatically")
+    data = page.evaluate("""() => ({
+      flows: JSON.parse(localStorage.getItem('ps-flows') || '[]'),
+      reminders: JSON.parse(localStorage.getItem('ps-reminders') || '[]') })""")
+    hw = [r for r in data["reminders"] if r["mode"] == "pelajaran"]
+    assert hw and hw[0]["label"] == "Homework checklist", hw
+    assert [c["label"] for c in hw[0]["checklist"]] == [
+        "Math homework page 42", "Bring science workbook", "Sign permission slip"], hw
+    assert any(r["mode"] == "nilai" and r["label"] == "Parent-teacher meeting"
+               for r in data["reminders"]), data["reminders"]
+    learn_flows = [f for f in data["flows"] if f["to"] == "belajar" or f["from"] == "belajar"]
+    assert any(f["from"] == "baca" and f["to"] == "belajar" for f in learn_flows), learn_flows
+    assert any(f["from"] == "belajar" and f["to"] == "keluarga" and f.get("depth") == 2
+               for f in learn_flows), learn_flows
+    assert any(f["from"] == "belajar" and f["to"] == "dompet" and f.get("depth") == 2
+               for f in learn_flows), learn_flows
+    print(name, "Learn homework + report card flows OK", len(learn_flows), "learn flows")
 
     page.locator(".ecosystem").screenshot(path=OUT / f"{name}-ekosistem-data.png")
-    assert page.get_by_text("tercetang otomatis", exact=False).count() >= 1
-    print(name, "feed aliran tampil OK")
-    # Scan utang + stok untuk Usaha, STNK untuk Warga, obat untuk Sehat
-    scan(page, "Contoh Buku Utang"); page.wait_for_selector("text=Pengingat sudah dibuat otomatis")
-    scan(page, "Contoh STNK"); page.wait_for_selector("text=Pengingat sudah dibuat otomatis")
-    # Nota lagi sesudah stok: item nota mencentang kulakan Usaha (anti-dobel nota sama,
-    # jadi bukti rantai dicek dari aliran berantai yang sudah tercatat)
+    assert page.get_by_text("ticked automatically", exact=False).count() >= 1
+    print(name, "flow feed visible OK")
+    # Debt book for Business, STNK for Civic, medicine for Health
+    scan(page, "Sample Debt Book"); page.wait_for_selector("text=Reminder created automatically")
+    scan(page, "Sample STNK"); page.wait_for_selector("text=Reminder created automatically")
     data2 = page.evaluate("""() => ({
       flows: JSON.parse(localStorage.getItem('ps-flows') || '[]'),
       reminders: JSON.parse(localStorage.getItem('ps-reminders') || '[]') })""")
@@ -75,86 +96,103 @@ def run(pw, name, viewport):
     assert any(f["from"] == "warga" and f["to"] == "dompet" for f in chains), chains
     assert any(f["from"] == "usaha" and f["to"] == "dompet" for f in chains), chains
     assert any(f["from"] == "dompet" and f["to"] == "keluarga" for f in chains), chains
+    assert any(f["from"] == "belajar" and f["to"] == "keluarga" for f in chains), chains
     assert any(r["mode"] == "arsip" for r in data2["reminders"]), data2["reminders"]
-    print(name, "aliran berantai + Warga OK", len(chains), "rantai")
-    # Wawasan gabungan tampil dari data nyata + saring aliran per sub-projek
+    print(name, "chained flows + Civic + Learn OK", len(chains), "chains")
+    # Combined insights from real data, incl. Learn; filter flows per sub-project
     page.evaluate("document.querySelector('.eco-insights')?.scrollIntoView()"); page.wait_for_timeout(400)
-    assert page.get_by_text("Wawasan gabungan", exact=False).count() >= 1
-    assert page.get_by_text("Posisi uang gabungan", exact=False).count() >= 1
-    assert page.get_by_text("Dokumen penting Warga terpantau", exact=False).count() >= 1
+    assert page.get_by_text("Combined insights", exact=False).count() >= 1
+    assert page.get_by_text("Combined Wallet and Business money position", exact=False).count() >= 1
+    assert page.get_by_text("Important Civic documents tracked", exact=False).count() >= 1
+    assert page.get_by_text("Learn: subject below target", exact=False).count() >= 1
+    assert page.get_by_text("Learn: homework not ready yet", exact=False).count() >= 1
     page.locator(".eco-insights").screenshot(path=OUT / f"{name}-wawasan.png")
-    page.get_by_role("button", name="Warga", exact=True).first.click(); page.wait_for_timeout(400)
-    assert page.get_by_text("aliran berantai", exact=False).count() >= 1
+    page.get_by_role("button", name="Civic", exact=True).first.click(); page.wait_for_timeout(400)
+    assert page.get_by_text("chained flow", exact=False).count() >= 1
     page.locator(".eco-feed").screenshot(path=OUT / f"{name}-aliran-warga.png")
-    page.get_by_role("button", name="Semua", exact=True).first.click(); page.wait_for_timeout(300)
-    print(name, "wawasan + saring aliran OK")
-    scan(page, "Contoh Obat"); page.wait_for_selector("text=Satu pemeriksaan keamanan")
-    page.get_by_label("Saya sudah memeriksa dosis tertulis pada kemasan asli.").check()
-    page.wait_for_selector("text=Pengingat sudah dibuat otomatis")
+    page.get_by_role("button", name="Learn", exact=True).first.click(); page.wait_for_timeout(400)
+    assert page.get_by_text("Homework becomes a tickable checklist", exact=False).count() >= 1
+    page.get_by_role("button", name="All", exact=True).first.click(); page.wait_for_timeout(300)
+    print(name, "insights + flow filter incl. Learn OK")
+    scan(page, "Sample Medicine"); page.wait_for_selector("text=One safety check")
+    page.get_by_label("I have checked the dose printed on the original packaging.").check()
+    page.wait_for_selector("text=Reminder created automatically")
 
-    # Ruang tiap sub-projek
-    for room, expect in [("Usaha", "Piutang belum dibayar"), ("Dompet", "piutang dari Usaha"),
-                         ("Sehat", "pengingat obat aktif"), ("Keluarga", "belanja tercetang"),
-                         ("Warga", "dokumen penting terpantau"), ("Baca", "aliran data tercatat")]:
+    # Search finds Learn content under its own group
+    page.locator(".nav button[aria-label='Records']").click(); page.wait_for_timeout(680)
+    page.get_by_role("button", name="Search all your records").click(); page.wait_for_timeout(500)
+    page.get_by_placeholder("Search content: rice, Mrs. Rina, medicine, clinic…").fill("homework")
+    page.wait_for_timeout(600)
+    assert page.get_by_text("Homework checklist", exact=False).count() >= 1
+    assert page.get_by_text("Learn (", exact=False).count() >= 1
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    page.locator(".nav button[aria-label='Read']").click(); page.wait_for_timeout(680)
+    print(name, "search finds Learn homework OK")
+
+    # A room for every sub-project, Learn included
+    for room, expect in [("Business", "unpaid receivables"), ("Wallet", "receivables from Business"),
+                         ("Health", "active medicine reminders"), ("Family", "shopping ticked"),
+                         ("Civic", "important documents tracked"), ("Learn", "homework items ready"),
+                         ("Read", "data flows recorded")]:
         page.evaluate("scrollTo(0,0)"); page.wait_for_timeout(250)
-        page.get_by_role("button", name=f"Masuk Ruang {room}", exact=True).click()
-        page.wait_for_selector(f"text=Ruang sub-projek")
+        page.evaluate("document.querySelector('.eco-grid')?.scrollIntoView()"); page.wait_for_timeout(350)
+        page.get_by_role("button", name=f"Enter {room} Room", exact=True).click()
+        page.wait_for_selector("text=Sub-project room")
         page.wait_for_timeout(450)
         assert page.get_by_text(expect, exact=False).count() >= 1, (room, expect)
-        assert page.get_by_text("Aliran data", exact=False).count() >= 1
-        assert page.get_by_text("Terhubung dengan", exact=False).count() >= 1
-        overflow(page, name, f"ruang-{room.lower()}")
+        assert page.get_by_text("data flows", exact=False).count() >= 1
+        assert page.get_by_text("Connected with", exact=False).count() >= 1
+        overflow(page, name, f"room-{room.lower()}")
         page.screenshot(path=OUT / f"{name}-ruang-{room.lower()}.png")
-        print(name, "ruang", room, "OK")
-        page.get_by_role("button", name="← Kembali ke Baca").click(); page.wait_for_timeout(350)
+        print(name, "room", room, "OK")
+        page.get_by_role("button", name="← Back to Read").click(); page.wait_for_timeout(350)
 
-    # Ronde 23: Rencana Prioritas — terurut skor, alasan terbuka, tunda persisten, selesai
+    # Priority Plan: sorted by score, open reasons, Learn practice action,
+    # persistent snooze, finish from the panel
     page.evaluate("document.querySelector('.eco-plan')?.scrollIntoView()"); page.wait_for_timeout(450)
     assert page.locator(".eco-map").count() == 0 and page.locator(".eco-node").count() == 0
+    assert page.get_by_text("Plan home practice for the subject below target", exact=False).count() >= 1
+    assert page.get_by_text("Homework checklist", exact=False).count() >= 1
     scores = page.evaluate("Array.from(document.querySelectorAll('.eco-action .eco-score b')).map(e => Number(e.textContent))")
     assert len(scores) >= 3, scores
-    assert scores == sorted(scores, reverse=True), f"skor tidak terurut menurun: {scores}"
-    assert page.locator(".eco-reasons em").count() >= len(scores), "alasan skor tidak tampil"
-    assert page.get_by_text("uang terkait", exact=False).count() >= 1
+    assert scores == sorted(scores, reverse=True), f"scores not sorted descending: {scores}"
+    assert page.locator(".eco-reasons em").count() >= len(scores), "score reasons not shown"
+    assert page.get_by_text("money involved", exact=False).count() >= 1
     page.locator(".eco-plan").screenshot(path=OUT / f"{name}-rencana-prioritas.png")
-    print(name, "rencana terurut skor OK", scores)
-    # Tunda aksi pertama: hilang dari daftar, tersimpan, tetap hilang sesudah reload
+    print(name, "plan sorted by score OK", scores)
     first_title = page.locator(".eco-action strong").first.inner_text()
-    page.locator(".eco-action").first.get_by_role("button", name="Tunda Besok").click()
+    page.locator(".eco-action").first.get_by_role("button", name="Snooze to Tomorrow").click()
     page.wait_for_timeout(500)
-    assert page.get_by_text("ditunda sampai besok", exact=False).count() >= 1
+    assert page.get_by_text("snoozed until tomorrow", exact=False).count() >= 1
     snooze = page.evaluate("JSON.parse(localStorage.getItem('ps-action-snooze') || '{}')")
     assert len(snooze) >= 1, snooze
     page.reload(wait_until="networkidle"); page.wait_for_timeout(600)
     page.evaluate("document.querySelector('.eco-plan')?.scrollIntoView()"); page.wait_for_timeout(400)
-    assert page.locator(".eco-action strong", has_text=first_title).count() == 0, "aksi ditunda muncul lagi sesudah reload"
-    print(name, "tunda persisten OK", first_title, snooze)
-    # Tampilkan yang ditunda lalu batalkan tunda
-    page.get_by_role("button", name="Tampilkan yang Ditunda", exact=False).click(); page.wait_for_timeout(400)
+    assert page.locator(".eco-action strong", has_text=first_title).count() == 0, "snoozed action reappeared after reload"
+    print(name, "persistent snooze OK", first_title, snooze)
+    page.get_by_role("button", name="Show Snoozed", exact=False).click(); page.wait_for_timeout(400)
     assert page.locator(".eco-action strong", has_text=first_title).count() >= 1
-    page.locator(".eco-action", has_text=first_title).first.get_by_role("button", name="Batalkan Tunda").click()
+    page.locator(".eco-action", has_text=first_title).first.get_by_role("button", name="Cancel Snooze").click()
     page.wait_for_timeout(500)
     assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('ps-action-snooze') || '{}')).length") == 0
-    print(name, "batalkan tunda OK")
-    # Selesai dari panel menandai pengingat selesai
-    done_btn = page.locator(".eco-action").first.get_by_role("button", name="Selesai")
+    print(name, "cancel snooze OK")
+    done_btn = page.locator(".eco-action").first.get_by_role("button", name="Done")
     if done_btn.count():
         before = page.evaluate("JSON.parse(localStorage.getItem('ps-reminders') || '[]').filter(r => r.done).length")
         done_btn.click(); page.wait_for_timeout(600)
         after = page.evaluate("JSON.parse(localStorage.getItem('ps-reminders') || '[]').filter(r => r.done).length")
         assert after == before + 1, (before, after)
-        print(name, "selesai dari panel OK", before, "->", after)
-    # Buka ruang dari aksi rencana
+        print(name, "finish from panel OK", before, "->", after)
     page.evaluate("document.querySelector('.eco-plan')?.scrollIntoView()"); page.wait_for_timeout(350)
-    page.locator(".eco-action").first.get_by_role("button", name="Buka Ruang", exact=False).click()
-    page.wait_for_selector("text=Ruang sub-projek"); page.wait_for_timeout(400)
+    page.locator(".eco-action").first.get_by_role("button", name="Room", exact=False).click()
+    page.wait_for_selector("text=Sub-project room"); page.wait_for_timeout(400)
     page.screenshot(path=OUT / f"{name}-ekosistem-viewport.png")
-    overflow(page, name, "rencana-buka-ruang")
-    print(name, "buka ruang dari rencana OK")
+    overflow(page, name, "plan-open-room")
+    print(name, "open room from plan OK")
     browser.close()
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
         run(pw, "desktop", {"width": 1280, "height": 900})
         run(pw, "mobile", {"width": 390, "height": 844})
-    print("audit ekosistem selesai")
+    print("ecosystem audit done")

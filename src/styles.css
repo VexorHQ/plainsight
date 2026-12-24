@@ -2052,3 +2052,110 @@ h3{font-size:17px}
 .app.theme-dark .bar-track{background:#223C34}
 @media(prefers-reduced-motion:reduce){.border-trail{display:none}}
 .app.reduce-motion .border-trail{display:none}
+
+/* ===== Round 27: icon-only navbar + anti-slop pass =====
+   Contract: one teal accent, paper surfaces, radius 12/16/20/28, no eyebrow
+   caps, no gradient text, no decorative glow, no duplicate search/labels.
+   Navbar: inactive tabs are icon only; the active tab shows icon + name and
+   the label expands in. The sliding indicator, icon pop, sheen and ripple
+   from round 17 keep running. */
+.nav button{gap:0}
+.nav-lb{display:inline-block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;
+  margin-left:0;transform:translateX(-4px);
+  transition:max-width .48s cubic-bezier(.25,1.25,.35,1),opacity .3s ease,margin-left .48s cubic-bezier(.25,1.25,.35,1),transform .4s var(--spring)}
+.nav button.on .nav-lb{max-width:150px;opacity:1;margin-left:11px;transform:none}
+.nav button:focus-visible{outline:3px solid #7ECAC0;outline-offset:2px}
+@media(min-width:721px){
+  .nav{align-items:flex-start}
+  .nav button{width:auto;min-width:54px;justify-content:flex-start;padding:0 15px}
+  .navbadge{margin-left:10px}
+}
+@media(max-width:720px){
+  .nav button{flex:0 0 54px;flex-direction:row;justify-content:center;padding:6px 4px;
+    transition:flex-basis .48s cubic-bezier(.25,1.25,.35,1),color .3s ease,transform .25s var(--spring),background .25s ease}
+  .nav button.on{flex:1 1 auto}
+  .nav button.on .nav-lb{margin-left:8px;font-size:14px}
+  .navbadge{top:3px;right:3px;min-width:22px;height:22px;font-size:12.5px;padding:0 6px;z-index:2}
+  .nav button.on .navbadge{position:static;margin-left:7px}
+}
+/* Hero: flat deep teal, solid headline, no sun blob, no glass greeting pill */
+.hero{background:linear-gradient(155deg,#0C2E28,#0B4A3F 78%,#0B6B5E)}
+.hero-sun{display:none}
+.hero h1{background:none;-webkit-background-clip:initial;background-clip:initial;
+  color:#FFFFFF;-webkit-text-fill-color:#FFFFFF}
+.hero-kicker{background:transparent;border:0;padding:0;border-radius:0;
+  text-transform:none;letter-spacing:0;font-family:var(--font-ui);font-size:15px;font-weight:700;color:#B9D8CE}
+.hero-receipt{right:26px;bottom:24px}
+.receipt-stamp{bottom:34px}
+@media(max-width:1080px){.hero-receipt{display:none}}
+/* Glance: two figures and the listen action, no squeezed third column */
+.glance{grid-template-columns:1fr 1fr}
+.glance .fix{grid-column:1/-1;justify-self:start}
+/* Records hero: same teal system, not a brown gradient island */
+.expense-hero{background:linear-gradient(150deg,#0C2E28,#0B6B5E);box-shadow:var(--elev-2);border-radius:var(--r-xl)}
+.expense-hero strong{font-family:var(--font-ui);letter-spacing:-.02em}
+/* Money in the UI face with tabular figures, not spaced-out mono */
+.fv,.glance strong,.eco-metrics b,.bar-row strong{font-family:var(--font-ui);font-variant-numeric:tabular-nums}
+/* Ecosystem summary: one quiet line of figures, not a KPI card grid */
+.eco-summary{display:flex;flex-wrap:wrap;gap:8px 26px;padding:14px 18px;margin:0 0 12px;
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--elev-1)}
+.eco-summary>div{padding:0;border:0;background:none;box-shadow:none;display:flex;align-items:baseline;gap:7px}
+.eco-summary strong{display:inline;font-size:20px;background:none;color:var(--teal-deep);
+  -webkit-text-fill-color:var(--teal-deep);font-family:var(--font-ui)}
+.eco-summary span{display:inline;font-size:13.5px}
+/* Sub-project audience line: sentence case, not tracked capitals */
+.eco-who{text-transform:none;letter-spacing:0;font-size:13px}
+.eco-room-kicker{text-transform:none;letter-spacing:0}
+/* Room hero: readable ink on paper with the sub-project colour as a rule,
+   fixing white-on-white from the round-26 card layer */
+.eco-room-hero{background:var(--paper);color:var(--ink);border:1px solid var(--line);
+  border-top:5px solid var(--c,var(--teal));box-shadow:var(--elev-1)}
+.eco-room-hero h1{color:var(--ink);text-shadow:none}
+.eco-room-hero .lead{color:var(--ink-2)}
+.eco-room-kicker{color:var(--c,var(--teal-deep))}
+.eco-room-hero .eco-metrics>span{background:var(--teal-soft);border-color:var(--line)}
+.app.theme-dark .eco-room-hero{background:#122620;border-color:#223C34}
+.app.theme-dark .eco-summary{background:#122620;border-color:#223C34}
+.app.theme-dark .eco-summary strong{color:#7ECAC0;-webkit-text-fill-color:#7ECAC0}
+/* FAB must not sit on switches or footer text */
+main{padding-bottom:110px}
+footer{padding-bottom:120px}
+@media(prefers-reduced-motion:reduce){.nav-lb,.nav button{transition:none!important}}
+/* Round 27b: headbar back to the edge, glance order, hero receipt clear of the CTA */
+.topbar{top:0;margin:0;width:100%;max-width:none;border-radius:0;
+  padding:12px max(20px,calc((100% - 800px)/2 + 18px))}
+main{padding-top:22px}
+.glance .fix{grid-row:2;order:3}
+.hero-receipt{width:172px;right:20px;bottom:18px}
+.receipt-stamp{right:10px;bottom:52px}
+@media(max-width:1320px){.hero-receipt{display:none}}
+/* Round 27c: ecosystem colour discipline, measured contrast fixes.
+   Sub-project colours stay muted earth/teal shades; text always ink on paper
+   (light) or pale ink on deep teal (dark), accents lightened in dark. */
+.eco-desc{color:var(--ink-2)}
+.eco-room-hero .eco-metrics b{color:var(--ink)}
+.eco-room-hero .eco-metrics small{color:var(--ink-2)}
+.eco-metrics small{color:var(--ink-2)}
+.eco-live{color:var(--ink-2)}
+.app.theme-dark .eco-desc,.app.theme-dark .eco-live{color:#BFD2CA}
+.app.theme-dark .eco-who,.app.theme-dark .eco-links em,.app.theme-dark .eco-room-kicker{
+  color:color-mix(in srgb,var(--c) 42%,#FFFFFF)}
+.app.theme-dark .eco-ic{background:#1B3A32;color:color-mix(in srgb,var(--c) 42%,#FFFFFF)}
+.app.theme-dark .eco-room-hero .eco-metrics>span{background:#1B3A32;border-color:#2E4A41}
+.app.theme-dark .eco-room-hero .eco-metrics b{color:#EAF2EE}
+.app.theme-dark .eco-room-hero .eco-metrics small{color:#BFD2CA}
+.app.theme-dark .eco-metrics>span{background:#1B3A32;border-color:#2E4A41}
+.app.theme-dark .eco-metrics b{color:#EAF2EE}
+.app.theme-dark .eco-metrics small{color:#BFD2CA}
+.app.theme-dark .eco-card strong{color:#EAF2EE}
+.app.theme-dark .flow-route b{background:color-mix(in srgb,var(--c) 72%,#0A1B17);color:#FFFFFF}
+/* Round 27d: room actions + score badge readable on paper and in dark */
+.eco-room-actions .primary{background:var(--teal);color:#FFFFFF}
+.eco-room-actions .ghost{background:var(--paper);color:var(--ink);border-color:var(--line-2)}
+.app.theme-dark .eco-room-actions .ghost{background:#1B3A32;color:#EAF2EE;border-color:#2E4A41}
+.eco-score{background:var(--teal-soft);color:var(--teal-deep);box-shadow:none}
+.eco-score b{color:var(--teal-deep)}
+.eco-score small{color:var(--ink-2)}
+.app.theme-dark .eco-score{background:#1B3A32;color:#7ECAC0}
+.app.theme-dark .eco-score b{color:#7ECAC0}
+.app.theme-dark .eco-score small{color:#BFD2CA}

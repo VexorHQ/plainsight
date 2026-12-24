@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Audit visual + alur otomatis PlainSight desktop dan mobile."""
+"""Visual + flow audit of PlainSight on desktop and mobile (English UI,
+icon-only navbar: inactive tabs show the icon only, the active tab shows
+icon + name; navigation clicks go through aria-label)."""
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "screenshots"
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4173/"
+NAV = ["Read", "Records", "History", "Schedule", "Settings"]
 
 def seed(page):
     page.evaluate("""() => {
       localStorage.clear();
       localStorage.setItem('ps-expenses', JSON.stringify([
-        {id:2,date:'2026-12-23',store:'Toko Contoh',total:47000,source:'manual-cadangan',items:[
-          {name:'Sabun mandi',price:12000},{name:'Biskuit gandum',price:15000},{name:'Es teh manis',price:5000},{name:'Bayam seikat',price:15000}]}
+        {id:2,date:'2026-12-23',store:'Sample Store',total:47000,source:'manual-fallback',items:[
+          {name:'Bath soap',price:12000},{name:'Wheat biscuits',price:15000},{name:'Iced sweet tea',price:5000},{name:'Spinach bunch',price:15000}]}
       ]));
       localStorage.setItem('ps-reminders', JSON.stringify([]));
       localStorage.setItem('ps-history', JSON.stringify([]));
@@ -31,66 +34,106 @@ def overflow(page, name, label):
     assert ov == 0, f"{name} {label} overflow {ov}"
 
 def scan(page, chip):
-    page.get_by_role("button", name=chip, exact=True).click()  # langsung dibaca otomatis, tanpa klik kedua
-    page.wait_for_selector("text=Penjelasan sederhana", timeout=8000)
+    page.get_by_role("button", name=chip, exact=True).click()  # read automatically, no second click
+    page.wait_for_selector("text=Simple explanation", timeout=8000)
     page.wait_for_timeout(250)
+
+def nav_state(page):
+    return page.evaluate("""() => {
+      const btns = [...document.querySelectorAll('.nav button')];
+      const ind = document.querySelector('.nav-indicator:not(.ghost)');
+      return {
+        labels: btns.map(b => b.getAttribute('aria-label')),
+        current: btns.filter(b => b.getAttribute('aria-current') === 'page').map(b => b.getAttribute('aria-label')),
+        labelWidths: btns.map(b => Math.round(b.querySelector('.nav-lb').getBoundingClientRect().width)),
+        badge: document.querySelector('.navbadge')?.textContent || null,
+        indicator: ind ? ind.style.transform + '|' + ind.style.width : null,
+      };
+    }""")
+
+def nav_tour(page, name):
+    """15 tab switches: indicator must move, only the active label shows."""
+    seen = set()
+    for i in range(15):
+        target = NAV[(i + 1) % len(NAV)]
+        page.locator(f".nav button[aria-label='{target}']").click()
+        page.wait_for_timeout(680)
+        st = nav_state(page)
+        assert st["labels"] == NAV, st
+        assert st["current"] == [target], st
+        widths = dict(zip(st["labels"], st["labelWidths"]))
+        assert widths[target] > 20, (target, widths)          # active: icon + name
+        assert all(w <= 1 for lb, w in widths.items() if lb != target), widths  # others: icon only
+        seen.add(st["indicator"])
+    assert len(seen) >= 5, seen  # indicator really travelled between tabs
+    print(name, "icon-only navbar 15 switches OK, indicator positions", len(seen))
 
 def run(pw, name, viewport):
     browser = pw.chromium.launch()
     page = browser.new_page(viewport=viewport)
     page.goto(URL, wait_until="networkidle"); page.wait_for_timeout(500)
     seed(page); page.reload(wait_until="networkidle"); page.wait_for_timeout(500)
-    overflow(page, name, "baca")
+    overflow(page, name, "read")
     page.screenshot(path=OUT / f"{name}-viewport.png")
     page.screenshot(path=OUT / f"{name}-baca.png", full_page=True)
 
-    # Nota selesai scan -> langsung tercatat, tanpa klik simpan.
-    scan(page, "Contoh Struk")
-    page.wait_for_selector("text=Pengeluaran sudah tercatat otomatis")
-    assert page.get_by_role("button", name="Simpan ke catatan pengeluaran").count() == 0
+    # Receipt scan finishes -> recorded at once, no save press.
+    scan(page, "Sample Receipt")
+    page.wait_for_selector("text=Expense recorded automatically")
+    assert page.get_by_role("button", name="Save to expense records").count() == 0
     data = counts(page)
-    auto = [e for e in data["expenses"] if e.get("source") == "scan-otomatis"]
+    auto = [e for e in data["expenses"] if e.get("source") == "auto-scan"]
     assert len(data["expenses"]) == 2 and len(auto) == 1 and auto[0]["total"] == 116500, data
+    assert auto[0]["store"] == "Berkah Grocery (sample)", auto
+    assert [i["name"] for i in auto[0]["items"]] == ["Rice 5 kg", "Cooking oil 1 L", "Eggs (10)"], auto
     assert len(data["history"]) == 1, data
-    overflow(page, name, "hasil-struk-otomatis")
+    overflow(page, name, "receipt-result")
     page.screenshot(path=OUT / f"{name}-hasil-struk.png", full_page=True)
-    print(name, "nota otomatis OK", auto[0]["store"], auto[0]["total"])
+    print(name, "automatic receipt OK", auto[0]["store"], auto[0]["total"])
 
-    # Urungkan lalu pulihkan dari bukti hasil scan.
-    page.get_by_role("button", name="Urungkan Catatan Otomatis").click(); page.wait_for_timeout(250)
+    # Undo, then restore from the scan proof.
+    page.get_by_role("button", name="Undo Automatic Record").click(); page.wait_for_timeout(250)
     assert len(counts(page)["expenses"]) == 1
-    page.get_by_role("button", name="Pulihkan Catatan Otomatis").click(); page.wait_for_timeout(250)
+    page.get_by_role("button", name="Restore Automatic Record").click(); page.wait_for_timeout(250)
     assert len(counts(page)["expenses"]) == 2
-    print(name, "urungkan/pulihkan nota OK")
+    print(name, "undo/restore receipt OK")
 
-    # Scan contoh yang sama lagi tidak mendobelkan catatan.
-    scan(page, "Contoh Struk")
-    page.wait_for_selector("text=Nota ini sudah tercatat otomatis")
+    # Scanning the same sample again does not duplicate the record.
+    scan(page, "Sample Receipt")
+    page.wait_for_selector("text=This receipt is already recorded automatically")
     assert len(counts(page)["expenses"]) == 2
-    print(name, "anti-dobel nota OK")
+    print(name, "receipt anti-duplicate OK")
 
-    # Dokumen -> checklist otomatis. Obat -> otomatis sesudah konfirmasi dosis.
-    scan(page, "Contoh Dokumen")
-    page.wait_for_selector("text=Checklist sudah dibuat otomatis")
-    assert any(r["label"] == "Checklist berkas" for r in counts(page)["reminders"])
-    scan(page, "Contoh Obat")
-    page.wait_for_selector("text=Satu pemeriksaan keamanan")
-    assert not any(r["label"] == "Pengingat minum obat" for r in counts(page)["reminders"])
-    page.get_by_label("Saya sudah memeriksa dosis tertulis pada kemasan asli.").check()
-    page.wait_for_selector("text=Pengingat sudah dibuat otomatis")
-    assert any(r["label"] == "Pengingat minum obat" for r in counts(page)["reminders"])
+    # Document -> automatic checklist. Medicine -> automatic after dose confirmation.
+    scan(page, "Sample Document")
+    page.wait_for_selector("text=Checklist created automatically")
+    assert any(r["label"] == "Document checklist" for r in counts(page)["reminders"])
+    scan(page, "Sample Medicine")
+    page.wait_for_selector("text=One safety check")
+    assert not any(r["label"] == "Medicine reminder" for r in counts(page)["reminders"])
+    page.get_by_label("I have checked the dose printed on the original packaging.").check()
+    page.wait_for_selector("text=Reminder created automatically")
+    assert any(r["label"] == "Medicine reminder" for r in counts(page)["reminders"])
     page.screenshot(path=OUT / f"{name}-hasil-obat.png", full_page=True)
-    print(name, "checklist + pengingat obat otomatis OK")
+    print(name, "checklist + medicine reminder OK")
 
-    for label, shot in [("Catatan", "pengeluaran"), ("Riwayat", "riwayat"),
-                        ("Jadwal", "pengingat"), ("Setting", "pengaturan")]:
-        page.locator(".nav button").filter(has_text=label).first.click()
-        page.wait_for_timeout(500)
+    # Schedule badge stays visible on the icon-only tab.
+    st = nav_state(page)
+    assert st["badge"] and int(st["badge"]) >= 2, st
+    print(name, "schedule badge visible OK", st["badge"])
+
+    nav_tour(page, name)
+
+    for label, shot in [("Records", "pengeluaran"), ("History", "riwayat"),
+                        ("Schedule", "pengingat"), ("Settings", "pengaturan")]:
+        page.locator(f".nav button[aria-label='{label}']").click()
+        page.wait_for_timeout(680)
         overflow(page, name, shot)
         if shot == "pengeluaran":
             assert page.locator("details.manual-fallback").count() == 1
             assert not page.locator("details.manual-fallback").evaluate("el => el.open")
-            assert page.get_by_text("Otomatis dari scan").count() >= 1
+            assert page.get_by_text("Automatic from scan").count() >= 1
+            assert page.get_by_text("Rp116,500").count() >= 1
         page.screenshot(path=OUT / f"{name}-{shot}.png", full_page=True)
     browser.close()
 
@@ -98,4 +141,4 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         run(pw, "desktop", {"width": 1280, "height": 900})
         run(pw, "mobile", {"width": 390, "height": 844})
-    print("selesai")
+    print("audit shots done")
