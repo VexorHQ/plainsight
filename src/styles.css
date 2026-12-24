@@ -392,3 +392,103 @@ main .card:nth-of-type(4){animation-delay:150ms}
 .profiles button:active{transform:scale(.96)}
 .priceflag{background:#FFF3D6;border:2px solid #E8A100;color:#5C3D00;border-radius:16px;padding:14px 18px;font-size:19px;line-height:1.45;animation:rise .45s ease both}
 .profiles button{min-height:48px;padding:8px 16px;font-size:17px}
+
+/* ===== Ronde 10: selesai scan = otomatis tercatat ===== */
+.auto-card{border:2px solid #7FC8BC;background:linear-gradient(180deg,#F2FCF9,#FFFFFF)}
+.auto-proof{display:flex;gap:18px;align-items:flex-start;background:var(--teal-soft);border:2px solid #7FC8BC;border-radius:24px;padding:22px;animation:autoIn .55s var(--ease) both}
+.auto-proof.undone{background:#FFF1E8;border-color:#F3B27A}
+.auto-proof strong{font-family:var(--font-head);font-size:27px;line-height:1.25;color:#00473F}
+.auto-proof p{font-size:22px;margin:5px 0;color:#0B4A42;overflow-wrap:break-word}
+.auto-proof small{display:block;font-size:18px;color:#35665E;line-height:1.45}
+.auto-check{width:72px;height:72px;flex:none;border-radius:24px;display:grid;place-items:center;background:var(--teal);color:#fff;box-shadow:0 16px 34px rgba(0,122,110,.32);animation:autoCheck .65s cubic-bezier(.2,1.6,.4,1) both}
+.auto-proof.undone .auto-check{background:var(--coral);box-shadow:0 16px 34px rgba(194,65,12,.28)}
+@keyframes autoIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes autoCheck{0%{transform:scale(.55) rotate(-10deg)}60%{transform:scale(1.13) rotate(3deg)}100%{transform:scale(1)}}
+.auto-actions{display:grid;gap:2px}
+.auto-empty{display:flex;gap:20px;align-items:flex-start}
+.auto-empty h2{margin-top:4px}
+.source-badge{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#EEF3F7;color:var(--ink-2);font-size:16px;font-weight:800}
+.source-badge.auto{background:var(--teal-soft);color:var(--teal-deep)}
+.manual-fallback{box-shadow:none;background:#F8FBFD}
+.manual-fallback summary{min-height:58px;display:flex;align-items:center;font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--ink-2);cursor:pointer}
+.manual-fallback .manualgrid{margin-top:16px}
+@media(max-width:720px){
+  .auto-proof,.auto-empty{padding:20px;gap:14px}
+  .auto-check{width:60px;height:60px;border-radius:20px}
+  .auto-proof strong{font-size:24px}
+  .auto-proof p{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){.auto-proof,.auto-check{animation:none!important}}
+
+/* Kemudahan: ringkasan sekali lihat, tenggat, checklist nyata */
+.glance{display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:26px;padding:22px;margin-top:18px;box-shadow:var(--shadow-s)}
+.glance strong{display:block;font-family:var(--font-head);font-size:34px;line-height:1.1;color:var(--teal-deep)}
+.glance span{font-size:18px;color:var(--ink-2)}
+.due-badge{display:inline-flex;margin-top:9px;padding:6px 14px;border-radius:999px;background:var(--teal-soft);color:var(--teal-deep);font-size:17px;font-weight:800}
+.due-badge.soon{background:#FFF3D6;color:#7A5200}
+.due-badge.late{background:#FDE8E8;color:var(--danger)}
+.schedule-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.schedule-chips span{background:var(--teal-soft);color:var(--teal-deep);border-radius:999px;padding:7px 13px;font-size:16px;font-weight:800}
+.checklist{display:grid;gap:10px;margin-top:14px}
+.checklist label{display:flex;align-items:center;gap:13px;font-size:21px;font-weight:700;background:#F7FCFF;border:2px solid var(--line);border-radius:16px;padding:13px 16px;cursor:pointer}
+.checklist input{width:34px;height:34px;accent-color:var(--teal);flex:none}
+.checklist small{font-size:17px;color:var(--ink-3);font-weight:700}
+.catfix{grid-column:1;margin-top:4px}
+.catfix summary{min-height:48px;display:flex;align-items:center;font-size:17px;font-weight:800;color:#0B4F7C;cursor:pointer}
+.catfix select{min-height:56px;font-size:20px;font-weight:700;color:#0B4F7C;background:#F4FAFF;border:2px solid var(--line-2);border-radius:14px;padding:8px 14px}
+@media(max-width:720px){.glance{grid-template-columns:1fr 1fr}.glance .fix{grid-column:1/-1;justify-content:center}.glance strong{font-size:29px}}
+
+/* ===== Ronde 10 lompatan besar: aplikasi satu tombol ===== */
+.hero{padding:34px 38px 30px}
+.hero h1{font-size:clamp(48px,6vw,72px);line-height:.98;letter-spacing:-.035em}
+.hero .lead{font-size:23px;max-width:30em}
+.profiles{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.profiles::-webkit-scrollbar{display:none}
+.profiles button{flex:none}
+.trust{font-size:17px}
+.autoflow{list-style:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:0;margin:20px 0 4px}
+.autoflow li{position:relative;background:#fff;border:2px solid var(--line);border-radius:22px;padding:18px 14px;text-align:center;box-shadow:var(--shadow-s);animation:rise .55s var(--ease) both}
+.autoflow li:nth-child(2){animation-delay:90ms}.autoflow li:nth-child(3){animation-delay:180ms}
+.autoflow li:not(:last-child)::after{content:"";position:absolute;top:34px;right:-15px;width:16px;height:4px;border-radius:99px;background:var(--sun);z-index:2;animation:flowdash 1.6s ease-in-out infinite}
+@keyframes flowdash{0%,100%{transform:scaleX(.55);opacity:.45}50%{transform:scaleX(1);opacity:1}}
+.autoflow span{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 8px;border-radius:50%;background:var(--teal);color:#fff;font-family:var(--font-head);font-size:22px;font-weight:800}
+.autoflow strong{display:block;font-family:var(--font-head);font-size:22px}
+.autoflow small{font-size:16px;color:var(--ink-3);font-weight:700}
+.stage{min-height:250px}
+.chips.examples{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.chips.examples .chip{min-height:92px;border-radius:22px;flex-direction:column;justify-content:center;text-align:center;padding:14px 10px;font-size:19px;line-height:1.2;animation:rise .5s var(--ease) both}
+.chips.examples .chip:nth-child(2){animation-delay:45ms}.chips.examples .chip:nth-child(3){animation-delay:90ms}
+.chips.examples .chip:nth-child(4){animation-delay:135ms}.chips.examples .chip:nth-child(5){animation-delay:180ms}
+.chips.examples .chip:nth-child(6){animation-delay:225ms}.chips.examples .chip:nth-child(7){animation-delay:270ms}
+.chips.examples .chip:hover{transform:translateY(-4px) scale(1.02)}
+.expense-hero{display:flex;gap:20px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#7A0C2E,#A4133C 58%,#C2184A);color:#fff;border-radius:32px;padding:28px;margin-top:22px;box-shadow:0 24px 52px rgba(164,19,60,.3);animation:rise .55s var(--ease) both}
+.expense-hero span{font-weight:800;color:#FFD6E2}
+.expense-hero strong{display:block;font-family:var(--font-head);font-size:clamp(38px,5vw,56px);line-height:1.05;letter-spacing:-.03em}
+.expense-hero small{display:block;margin-top:6px;font-size:18px;color:#FFE3EC;font-weight:700}
+.expense-scan{width:auto;min-width:210px;color:#7A0C2E}
+.analytics{padding:8px 28px}
+.analytics summary{min-height:68px;display:flex;align-items:center;font-family:var(--font-head);font-size:24px;font-weight:800;cursor:pointer}
+.analytics-body{padding-bottom:24px}
+.reminder-insight{background:#FFF3D6;color:#5C3D00}
+main .card.row{align-items:flex-start}
+@media(max-width:720px){
+  .hero{padding:28px 22px 24px}
+  .hero h1{font-size:52px}
+  .hero .lead{font-size:21px}
+  .hero-kicker{font-size:17px;max-width:none}
+  .profiles{font-size:17px}
+  .autoflow{gap:8px}
+  .autoflow li{padding:15px 6px;border-radius:19px}
+  .autoflow strong{font-size:19px}
+  .autoflow small{font-size:14px}
+  .stage{min-height:205px;padding:24px 16px}
+  .chips.examples{grid-template-columns:1fr 1fr}
+  .chips.examples .chip{min-height:86px;font-size:18px}
+  .chips.examples .chip:last-child{grid-column:span 2;flex-direction:row}
+  .nav button{font-size:13px;letter-spacing:-.01em}
+  .expense-hero{flex-direction:column;align-items:stretch;padding:24px}
+  .expense-scan{width:100%}
+  .analytics{padding:4px 20px}
+  .glance{padding:18px}
+}
+@media(prefers-reduced-motion:reduce){.autoflow li,.autoflow li::after,.chips.examples .chip,.expense-hero{animation:none!important}}

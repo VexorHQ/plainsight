@@ -21,7 +21,7 @@ export const SAMPLES = [
       { k: 'Kedaluwarsa', v: 'Maret 2027' },
     ],
     warning: 'Jangan melebihi dosis tertulis. PlainSight hanya membaca label, bukan memberi saran medis.',
-    action: { kind: 'reminder', label: 'Buat pengingat minum obat', detail: '3 kali sehari sesudah makan' },
+    action: { kind: 'reminder', label: 'Pengingat minum obat', detail: '3 kali sehari sesudah makan', due: '2027-03-01' },
     raw: '{"mode":"obat","nama":"Parasetamol 500 mg","dosis_tertulis":"1 tablet, 3 kali sehari sesudah makan","isi":"10 tablet","kedaluwarsa":"2027-03"}',
   },
   {
@@ -36,7 +36,7 @@ export const SAMPLES = [
       { k: 'Jatuh tempo', v: '10 Januari 2027' },
     ],
     warning: 'Tenggat 10 Januari 2027. Catat sekarang supaya tidak terlewat.',
-    action: { kind: 'deadline', label: 'Catat tenggat pembayaran', detail: '10 Januari 2027 · Rp85.000' },
+    action: { kind: 'deadline', label: 'Tenggat pembayaran', detail: '10 Januari 2027 · Rp85.000', due: '2027-01-10' },
     raw: '{"mode":"surat","pengirim":"Pemerintah Kota Contoh","kewajiban":"Retribusi kebersihan","jumlah":85000,"jatuh_tempo":"2027-01-10"}',
   },
   {
@@ -51,7 +51,7 @@ export const SAMPLES = [
       { k: 'Kedaluwarsa', v: null },
     ],
     warning: 'Ada alergen susu dan kacang tanah. Satu field tidak terbaca karena foto buram — periksa kemasan asli.',
-    action: { kind: 'note', label: 'Simpan catatan alergen', detail: 'Susu, kacang tanah, gluten' },
+    action: { kind: 'note', label: 'Catatan alergen', detail: 'Susu, kacang tanah, gluten', due: '2027-02-01' },
     raw: '{"mode":"makanan","produk":"Biskuit Gandum Contoh","alergen":["susu","kacang tanah","gluten"],"gula_g":18,"kedaluwarsa":null}',
   },
   {
@@ -66,7 +66,7 @@ export const SAMPLES = [
       { k: 'Diterbitkan', v: '12 Mei 2024' },
     ],
     warning: 'Dokumen identitas bersifat pribadi. PlainSight membacanya hanya di perangkat ini.',
-    action: { kind: 'checklist', label: 'Buat checklist berkas', detail: 'KK asli, KTP, surat pengantar RT' },
+    action: { kind: 'checklist', label: 'Checklist berkas', detail: 'KK asli, KTP, surat pengantar RT', items: ['KK asli', 'KTP', 'Surat pengantar RT'] },
     raw: '{"mode":"dokumen","jenis":"Kartu Keluarga","kepala_keluarga":"Bapak Contoh","anggota":4,"diterbitkan":"2024-05-12"}',
   },
   {
@@ -81,8 +81,8 @@ export const SAMPLES = [
       { k: 'Total bayar', v: 'Rp116.500', amount: 116500 },
       { k: 'Kembalian', v: 'Rp33.500', amount: 33500 },
     ],
-    warning: 'Periksa total dan kembalian pada struk asli sebelum meninggalkan toko. Catatan pengeluaran tersimpan hanya di perangkat ini.',
-    action: { kind: 'expense', label: 'Simpan ke catatan pengeluaran', detail: '24 Des 2026 · Warung Berkah Contoh · Rp116.500' },
+    warning: 'Periksa total dan kembalian pada struk asli sebelum meninggalkan toko. Begitu selesai di-scan, nota ini otomatis masuk catatan pengeluaran di perangkat ini.',
+    action: { kind: 'expense', label: 'Catatan pengeluaran otomatis', detail: '24 Des 2026 · Warung Berkah Contoh · Rp116.500' },
     expense: { date: '2026-12-24', store: 'Warung Berkah Contoh', total: 116500, items: [{ name: 'Beras 5 kg', price: 72500 }, { name: 'Minyak goreng 1 L', price: 18000 }, { name: 'Telur 10 butir', price: 26000 }] },
     raw: '{"mode":"struk","toko":"Warung Berkah Contoh","tanggal":"2026-12-24","item":["Beras 5 kg","Minyak goreng 1 L","Telur 10 butir"],"total":116500,"kembalian":33500}',
   },
@@ -99,7 +99,7 @@ export const SAMPLES = [
       { k: 'Yang dibawa', v: 'Buku KIA dan kartu berobat' },
     ],
     warning: 'Jadwal bisa berubah. Periksa papan pengumuman asli atau tanya kader posyandu bila ragu.',
-    action: { kind: 'reminder', label: 'Buat pengingat acara', detail: 'Sabtu, 3 Januari 2027 · 08.00 WIB · bawa buku KIA' },
+    action: { kind: 'reminder', label: 'Pengingat acara', detail: 'Sabtu, 3 Januari 2027 · 08.00 WIB · bawa buku KIA', due: '2027-01-03' },
     raw: '{"mode":"pengumuman","acara":"Penimbangan balita dan cek kesehatan lansia","tanggal":"2027-01-03","pukul":"08.00-11.00 WIB","tempat":"Balai Warga RT 04 Contoh","bawa":["buku KIA","kartu berobat"]}',
   },
   {
@@ -116,7 +116,7 @@ export const SAMPLES = [
       { k: 'Jam buka', v: '07.00–21.00' },
     ],
     warning: 'Harga bisa berubah dan menu bisa habis. Tanyakan ke penjual sebelum memesan, terutama soal alergi makanan.',
-    action: { kind: 'note', label: 'Simpan menu dan harga', detail: 'Warung Makan Sederhana Contoh · buka 07.00–21.00' },
+    action: { kind: 'note', label: 'Menu dan harga', detail: 'Warung Makan Sederhana Contoh · buka 07.00–21.00' },
     raw: '{"mode":"menu","warung":"Warung Makan Sederhana Contoh","item":[{"nama":"Nasi ayam goreng","harga":18000},{"nama":"Nasi telur dadar","harga":12000},{"nama":"Sayur lodeh","harga":8000},{"nama":"Es teh manis","harga":5000},{"nama":"Kopi tubruk","harga":7000}],"jam_buka":"07.00-21.00"}',
   },
 ]
