@@ -1065,3 +1065,137 @@ footer{font-size:15px}
 .found{outline:4px solid #E8A100;outline-offset:3px;animation:foundpulse 1.1s ease-in-out 3}
 @keyframes foundpulse{0%,100%{box-shadow:0 0 0 0 rgba(232,161,0,0)}50%{box-shadow:0 0 0 12px rgba(232,161,0,.28)}}
 @media(prefers-reduced-motion:reduce){.found{animation:none}}
+
+/* ===== Ronde 16: layar Pengaturan aplikasi ===== */
+.gearbtn{flex:none}
+.gearbtn.on{background:linear-gradient(145deg,#00D9B5,#006B5E);color:#fff;border-color:transparent;box-shadow:0 12px 28px rgba(0,158,138,.45)}
+.gearbtn:hover svg{animation:gearspin .6s var(--spring) both}
+@keyframes gearspin{from{transform:rotate(0)}to{transform:rotate(90deg)}}
+.settings-card h2{margin-top:0}
+.setting-row{display:flex;align-items:center;gap:18px;width:100%;min-height:76px;margin-top:14px;padding:16px 18px;
+  border:1.5px solid var(--line);border-radius:22px;background:linear-gradient(180deg,#fff,#F4FBF8);cursor:pointer;text-align:left;
+  box-shadow:0 3px 10px rgba(7,24,43,.06),inset 0 1px 0 #fff;transition:transform .18s var(--spring),border-color .18s,box-shadow .18s}
+.setting-row:hover{transform:translateY(-2px);border-color:#8FD8C8;box-shadow:0 10px 24px rgba(7,24,43,.10),inset 0 1px 0 #fff}
+.setting-row:active{transform:scale(.985)}
+.setting-text{display:grid;gap:3px;flex:1;min-width:0}
+.setting-text strong{font-family:var(--font-ui);font-size:20px;color:var(--ink)}
+.setting-text small{font-size:16px;line-height:1.45;color:var(--ink-3)}
+.switch{flex:none;width:72px;height:42px;border-radius:999px;padding:5px;background:linear-gradient(180deg,#C9DCE8,#AECBDD);
+  box-shadow:inset 0 3px 8px rgba(7,24,43,.28);transition:background .25s ease}
+.switch-knob{display:block;width:32px;height:32px;border-radius:50%;background:linear-gradient(180deg,#fff,#EAF4F8);
+  box-shadow:0 3px 8px rgba(7,24,43,.30),inset 0 1px 0 #fff;transition:transform .3s var(--spring)}
+.switch.on{background:linear-gradient(145deg,#00C2A8,#007A6E);box-shadow:inset 0 3px 8px rgba(0,60,52,.45),0 6px 16px rgba(0,158,138,.35)}
+.switch.on .switch-knob{transform:translateX(30px)}
+.setting-preview{margin:14px 0 2px;padding:16px 18px;border-radius:18px;background:var(--teal-soft);color:var(--ink)}
+.setting-label{margin:20px 0 10px;font-family:var(--font-ui);font-weight:800;font-size:17px;color:var(--ink-2)}
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;border-radius:20px;
+  background:linear-gradient(180deg,#E3F0F6,#D2E6F0);box-shadow:inset 0 3px 10px rgba(7,24,43,.16)}
+.segmented button{min-height:56px;border:0;border-radius:15px;background:transparent;cursor:pointer;
+  font-family:var(--font-ui);font-weight:800;font-size:18px;color:var(--ink-2);transition:transform .18s var(--spring),background .18s,color .18s}
+.segmented button:active{transform:scale(.96)}
+.segmented button.on{background:linear-gradient(180deg,#fff,#EFFAF5);color:var(--teal-deep);
+  box-shadow:0 6px 16px rgba(7,24,43,.16),inset 0 1px 0 #fff;animation:navpop .4s var(--spring) both}
+.rename-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rename-grid label{display:grid;gap:7px;font-family:var(--font-ui);font-weight:800;font-size:16px;color:var(--ink-2)}
+.rename-grid .search{margin:0}
+.danger-card{border-color:#F3C6C0}
+.danger-btn{color:var(--danger);border-color:#F0B8B2}
+.danger-btn:hover{border-color:var(--danger)}
+.danger-primary{background:linear-gradient(145deg,#D92D20,#B42318)!important;box-shadow:0 16px 34px rgba(180,35,24,.35)!important}
+.ghost:disabled{opacity:.45;cursor:not-allowed;transform:none}
+/* Kurangi animasi dari Pengaturan, selain preferensi sistem */
+.app.reduce-motion *,.app.reduce-motion *::before,.app.reduce-motion *::after{animation:none!important;transition:none!important}
+/* Kontras tinggi dari Pengaturan */
+.app.high-contrast{--ink:#03121F;--ink-2:#0A2A40;--ink-3:#173D57;--line:#6E9DBD;--line-2:#4E82A6}
+.app.high-contrast .card,.app.high-contrast .setting-row{border-width:2.5px}
+.app.high-contrast .note,.app.high-contrast .setting-text small{color:#173D57}
+@media(max-width:720px){
+  .nav button.nav-settings{display:none}
+  .setting-row{min-height:70px;padding:14px 15px;gap:13px}
+  .setting-text strong{font-size:18px}
+  .setting-text small{font-size:15px}
+  .switch{width:64px;height:38px}
+  .switch-knob{width:28px;height:28px}
+  .switch.on .switch-knob{transform:translateX(26px)}
+  .rename-grid{grid-template-columns:1fr}
+  .segmented button{min-height:52px;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.gearbtn:hover svg,.segmented button.on{animation:none!important}}
+
+/* Headbar mobile: Huruf Besar pindah ke Pengaturan agar tidak terpotong gear */
+@media(max-width:720px){.appbar .togglebig{display:none}}
+
+/* ===== Ronde 16b: headbar bersih, cari di layar terkait, tema gelap/terang/sistem ===== */
+.search-entry{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;margin:16px 0 4px;padding:14px 18px;
+  border:1.5px solid var(--line);border-radius:22px;background:linear-gradient(180deg,#fff,#F4FBF8);cursor:pointer;text-align:left;
+  color:var(--ink);box-shadow:0 3px 10px rgba(7,24,43,.06),inset 0 1px 0 #fff;transition:transform .18s var(--spring),border-color .18s}
+.search-entry:hover{transform:translateY(-2px);border-color:#8FD8C8}
+.search-entry:active{transform:scale(.985)}
+.search-entry span{display:grid;gap:2px}
+.search-entry strong{font-family:var(--font-ui);font-size:19px}
+.search-entry small{font-size:15px;color:var(--ink-3)}
+.side-search{width:100%}
+.side-search span{margin-left:auto;font-family:var(--font-num);font-size:13px;opacity:.75}
+.settings-help-title{margin:44px 0 4px;font-size:34px}
+
+/* Tema gelap penuh: token + permukaan */
+.app.theme-dark{--ink:#EAF6F2;--ink-2:#C4DCD6;--ink-3:#93B3AC;--paper:#10231F;--sky:#071613;--sky-2:#0C201B;
+  --line:#1E4038;--line-2:#2A554B;--teal-soft:#123B33;--cream:#1C2A1E;background:#071613;color:var(--ink)}
+.app.theme-dark .maincol{background:radial-gradient(720px 420px at 92% -120px,rgba(0,217,181,.16),transparent 62%),
+  linear-gradient(180deg,#081B17 0,#0A1F1A 380px,#0C1A16 100%)}
+.app.theme-dark .appbar,.app.theme-dark .topbar{border-color:rgba(94,234,212,.22);
+  background:linear-gradient(150deg,rgba(16,42,36,.92),rgba(10,31,26,.85));
+  box-shadow:0 4px 12px rgba(0,0,0,.35),0 24px 52px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+.app.theme-dark .appbar.scrolled,.app.theme-dark .topbar.scrolled{background:linear-gradient(150deg,rgba(14,38,32,.98),rgba(9,28,23,.95))}
+.app.theme-dark .logo>span{background:linear-gradient(176deg,#FFFFFF 12%,#B9FFE9 70%,#5EEAD4 112%);
+  -webkit-background-clip:text;background-clip:text}
+.app.theme-dark h1,.app.theme-dark .lead,.app.theme-dark .body,.app.theme-dark .explain{color:var(--ink)}
+.app.theme-dark .topbar-title .title-swap,.app.theme-dark .section-title,.app.theme-dark h2,.app.theme-dark .drawer-title{
+  background:linear-gradient(176deg,#FFFFFF 8%,#CFF7EA 48%,#5EEAD4 100%);-webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.app.theme-dark .card,.app.theme-dark .glance,.app.theme-dark .autoflow li,.app.theme-dark .stage,
+.app.theme-dark .setting-row,.app.theme-dark .search-entry{
+  border-color:rgba(94,234,212,.18);background:linear-gradient(180deg,#122A24,#0E211C);
+  box-shadow:0 3px 10px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07);color:var(--ink)}
+.app.theme-dark .setting-row:hover,.app.theme-dark .search-entry:hover{border-color:rgba(94,234,212,.5)}
+.app.theme-dark .ghost{background:linear-gradient(180deg,#16332B,#10261F);color:#8FF0D2;border-color:#2A554B}
+.app.theme-dark .ghost:hover{border-color:#00C2A8}
+.app.theme-dark .chip{background:#10261F}
+.app.theme-dark .chip.on{background:#123B33}
+.app.theme-dark .search,.app.theme-dark .budget input,.app.theme-dark select{
+  background:#0B1E19;color:var(--ink);border-color:#2A554B}
+.app.theme-dark .search::placeholder{color:#7FA398}
+.app.theme-dark .segmented{background:linear-gradient(180deg,#0B1E19,#081713);box-shadow:inset 0 3px 10px rgba(0,0,0,.6)}
+.app.theme-dark .segmented button{color:var(--ink-3)}
+.app.theme-dark .segmented button.on{background:linear-gradient(180deg,#1B453A,#14362E);color:#B9FFE9;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.app.theme-dark .switch{background:linear-gradient(180deg,#33544B,#24423A)}
+.app.theme-dark .setting-preview{background:#123B33;color:var(--ink)}
+.app.theme-dark .confirm{background:#123B33;color:var(--ink)}
+.app.theme-dark .profiles button{background:rgba(255,255,255,.10);color:#EAF6F2}
+.app.theme-dark .profiles button.on{background:var(--lime,#B7F04C);color:#14301A}
+.app.theme-dark .drawer,.app.theme-dark .dialog,.app.theme-dark .palette{
+  background:linear-gradient(180deg,#122A24,#0C1F1A);color:var(--ink);border-color:rgba(94,234,212,.2)}
+.app.theme-dark .palette [cmdk-input]{background:transparent;color:var(--ink)}
+.app.theme-dark .palette [cmdk-item][data-selected=true]{background:#123B33}
+.app.theme-dark .modebtn,.app.theme-dark .modeopt{background:#10261F;color:var(--ink)}
+.app.theme-dark .field{border-color:var(--line)}
+.app.theme-dark .fk,.app.theme-dark .note,.app.theme-dark footer,.app.theme-dark .setting-text small,
+.app.theme-dark .search-entry small,.app.theme-dark .palette-note{color:var(--ink-3)}
+.app.theme-dark .fv,.app.theme-dark strong{color:var(--ink)}
+.app.theme-dark .warnbox{background:#3A2410;color:#FFE1B8;border-color:#7A4A16}
+.app.theme-dark .quality.good{background:#123B33;color:#B9FFE9}
+.app.theme-dark .quality.bad{background:#3A2410;color:#FFE1B8}
+.app.theme-dark .priceflag{background:#3A1616;color:#FFC9C2}
+.app.theme-dark .insight{background:#123B33;color:var(--ink)}
+.app.theme-dark .bar-track{background:#1E4038}
+.app.theme-dark .empty{color:var(--ink-3)}
+.app.theme-dark .auto-proof{background:#123B33}
+.app.theme-dark .source-badge{background:#1E4038;color:#B9FFE9}
+.app.theme-dark .due-badge{background:#3A2E10;color:#FFE58A}
+.app.theme-dark .schedule-chips span{background:#123B33;color:#B9FFE9}
+.app.theme-dark .checklist label{background:#0E211C}
+.app.theme-dark .tooltip{background:#EAF6F2;color:#0B241E}
+.app.theme-dark .danger-card{border-color:#6E2B24}
+.app.theme-dark .danger-btn{color:#FF9D94;border-color:#6E2B24}
+.app.theme-dark.high-contrast{--ink:#FFFFFF;--ink-2:#E6FFF5;--ink-3:#C9EDE2;--line:#3E7A6B;--line-2:#57A38E}
+@media(max-width:720px){.app.theme-dark .nav{background:linear-gradient(160deg,rgba(10,31,26,.96),rgba(7,22,19,.94))}}

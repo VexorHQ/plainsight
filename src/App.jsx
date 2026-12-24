@@ -34,6 +34,16 @@ function Tip({ label, children }) {
   </>
 }
 
+/* Baris pengaturan aplikasi: label, penjelasan, sakelar besar */
+function SettingSwitch({ title, desc, checked, onChange }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className="setting-row" onClick={() => onChange(!checked)}>
+      <span className="setting-text"><strong>{title}</strong><small>{desc}</small></span>
+      <span className={`switch ${checked ? 'on' : ''}`} aria-hidden="true"><span className="switch-knob" /></span>
+    </button>
+  )
+}
+
 const greeting = () => {
   const h = new Date().getHours()
   if (h >= 4 && h < 11) return ['Selamat pagi', 'sun']
@@ -69,6 +79,9 @@ const Icon = ({ name, size = 30 }) => {
     ticket: <><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2M13 11v2M13 16v2"/></>,
     cart: <><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></>,
     gauge: <><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><path d="M3 18h18"/></>,
+    gear: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/><path d="M4 12h3M11 12h9"/><circle cx="9" cy="12" r="2.4"/></>,
+    trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></>,
+    shield: <><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></>,
     heart: <path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/>,
   }
   return <svg {...p}>{paths[name]}</svg>
@@ -125,7 +138,20 @@ export default function App() {
   const [editVal, setEditVal] = useState('')
   const [manual, setManual] = useState({name:'',price:'',store:'Catatan manual'})
   const [photoQ, setPhotoQ] = useState(null)
-  const [slowVoice, setSlowVoice] = useState(() => load('ps-slow-voice', true))
+  const [voiceRate, setVoiceRate] = useState(() => load('ps-voice-rate', load('ps-slow-voice', true) ? 0.82 : 1))
+  const [reduceMotion, setReduceMotion] = useState(() => load('ps-reduce-motion', false))
+  const [highContrast, setHighContrast] = useState(() => load('ps-high-contrast', false))
+  const [vibrate, setVibrate] = useState(() => load('ps-vibrate', true))
+  const [profileNames, setProfileNames] = useState(() => ({ Saya:'Saya', Ibu:'Ibu', Ayah:'Ayah', Anak:'Anak', ...load('ps-profile-names', {}) }))
+  const [wipeOpen, setWipeOpen] = useState(false)
+  const [theme, setTheme] = useState(() => load('ps-theme', 'system'))
+  const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const on = e => setSystemDark(e.matches)
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on)
+  }, [])
+  const resolvedTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
   const [autoSpeak, setAutoSpeak] = useState(() => load('ps-auto-speak', true))
   const [expQuery, setExpQuery] = useState('')
   const [palette, setPalette] = useState(false)
@@ -159,7 +185,12 @@ export default function App() {
   useEffect(() => save('ps-reminders', reminders), [reminders])
   useEffect(() => save('ps-expenses', expenses), [expenses])
   useEffect(() => save('ps-budget', budget), [budget])
-  useEffect(() => save('ps-slow-voice', slowVoice), [slowVoice])
+  useEffect(() => save('ps-voice-rate', voiceRate), [voiceRate])
+  useEffect(() => save('ps-reduce-motion', reduceMotion), [reduceMotion])
+  useEffect(() => save('ps-high-contrast', highContrast), [highContrast])
+  useEffect(() => save('ps-vibrate', vibrate), [vibrate])
+  useEffect(() => save('ps-profile-names', profileNames), [profileNames])
+  useEffect(() => save('ps-theme', theme), [theme])
   useEffect(() => save('ps-auto-speak', autoSpeak), [autoSpeak])
   useEffect(() => save('ps-profile', profile), [profile])
   useEffect(() => { speechSynthesis?.cancel(); setSpeaking(false) }, [page])
@@ -225,7 +256,7 @@ export default function App() {
     if (!('speechSynthesis' in window)) { toast.error('Suara tidak tersedia di perangkat ini.'); return }
     if (speaking && !force) { speechSynthesis.cancel(); setSpeaking(false); return }
     speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID'; u.rate = slowVoice ? 0.82 : 1.0
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID'; u.rate = voiceRate
     u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false)
     setSpeaking(true); speechSynthesis.speak(u)
   }
@@ -260,6 +291,7 @@ export default function App() {
     autoHandledRef.current = scanRun
     if (autoSpeak && !alreadySpoke) speak(sample.explanation, true)
     const now = new Date()
+    if (vibrate) navigator.vibrate?.(60)
     setHistory(h => [{ id: now.getTime(), title: sample.title, mode: sample.mode, when: now.toLocaleString('id-ID') }, ...h].slice(0, 30))
 
     if (sample.action.kind === 'expense' && sample.expense) {
@@ -296,7 +328,7 @@ export default function App() {
     setReminders(x => [record, ...x.filter(r => r.sourceKey !== sourceKey)])
     setAutoResult(result)
     toast.success(result.title + '.', { action: { label: 'Urungkan', onClick: () => undoAuto(result) } })
-  }, [stage, sample, scanRun, confirmDose, profile, expenses, reminders, autoSpeak, slowVoice])
+  }, [stage, sample, scanRun, confirmDose, profile, expenses, reminders, autoSpeak, voiceRate, vibrate])
 
   const fmtDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const byDay = expenses.reduce((a, e) => { a[e.date] = (a[e.date] || 0) + e.total; return a }, {})
@@ -320,10 +352,11 @@ export default function App() {
   const m = MODES[mode]
   const stages = ['Mendeteksi jenis dokumen', 'Membaca tulisan', 'Menjelaskan dan mencatat otomatis']
 
-  const pageTitle = { baca:'Baca', pengeluaran:'Catatan Pengeluaran', riwayat:'Riwayat', pengingat:'Pengingat', bantuan:'Bantuan' }[page]
-  const navItems = [['baca','eye','Baca'],['pengeluaran','wallet','Catatan'],['riwayat','list','Riwayat'],['pengingat','bell','Jadwal'],['bantuan','help','Bantu']]
+  const pname = id => profileNames[id] || id
+  const pageTitle = { baca:'Baca', pengeluaran:'Catatan Pengeluaran', riwayat:'Riwayat', pengingat:'Pengingat', pengaturan:'Setting' }[page]
+  const navItems = [['baca','eye','Baca'],['pengeluaran','wallet','Catatan'],['riwayat','list','Riwayat'],['pengingat','bell','Jadwal'],['pengaturan','gear','Setting']]
   const exportBackup = () => {
-    const data = { app:'PlainSight', exportedAt:new Date().toISOString(), history, reminders, expenses, budget }
+    const data = { app:'PlainSight', exportedAt:new Date().toISOString(), history, reminders, expenses, budget, settings:{ big, autoSpeak, voiceRate, reduceMotion, highContrast, vibrate, profile, profileNames, theme } }
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
     a.download='plainsight-cadangan.json'; a.click(); URL.revokeObjectURL(a.href)
@@ -338,6 +371,16 @@ export default function App() {
       const old = { history, reminders, expenses, budget }
       setHistory(data.history.slice(0, 30)); setReminders(data.reminders)
       setExpenses(data.expenses.map(withCats)); setBudget(Math.max(0, Number(data.budget) || 0))
+      if (data.settings) { const st=data.settings
+        if (typeof st.big==='boolean') setBig(st.big)
+        if (typeof st.autoSpeak==='boolean') setAutoSpeak(st.autoSpeak)
+        if ([0.82,1,1.18].includes(st.voiceRate)) setVoiceRate(st.voiceRate)
+        if (typeof st.reduceMotion==='boolean') setReduceMotion(st.reduceMotion)
+        if (typeof st.highContrast==='boolean') setHighContrast(st.highContrast)
+        if (typeof st.vibrate==='boolean') setVibrate(st.vibrate)
+        if (['Saya','Ibu','Ayah','Anak'].includes(st.profile)) setProfile(st.profile)
+        if (st.profileNames) setProfileNames(n=>({ ...n, ...st.profileNames }))
+        if (['system','light','dark'].includes(st.theme)) setTheme(st.theme) }
       toast.success('Cadangan dipulihkan di perangkat ini.', { action: { label: 'Urungkan', onClick: () => {
         setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget) } } })
     } catch { toast.error('Berkas itu bukan cadangan PlainSight yang sah. Data Anda tidak diubah.') }
@@ -401,8 +444,8 @@ export default function App() {
   }
   const [greetText, greetIcon] = greeting()
   return (
-    <div className={`app ${big ? 'big' : ''}`}><a className="skip" href="#isi">Lewati ke isi</a>
-      <Toaster position="top-center" toastOptions={{ style: { fontSize: 19, padding: '16px 20px', borderRadius: 16 } }} />
+    <div className={`app ${big ? 'big' : ''} ${reduceMotion ? 'reduce-motion' : ''} ${highContrast ? 'high-contrast' : ''} theme-${resolvedTheme}`}><a className="skip" href="#isi">Lewati ke isi</a>
+      <Toaster theme={resolvedTheme} position="top-center" toastOptions={{ style: { fontSize: 19, padding: '16px 20px', borderRadius: 16 } }} />
       <div className="shell">
       <aside className="sidebar">
         <Logo />
@@ -413,6 +456,7 @@ export default function App() {
           ))}
         </nav>
         <div className="sidefoot">
+          <button className="ghost side-search" onClick={() => setPalette(true)}><SearchIcon size={24} />Cari isi catatan<span>⌘K</span></button>
           <span className="badge"><span className="dot" />100% di perangkat ini</span>
           <Tip label="Perbesar semua huruf di aplikasi"><Toggle.Root className="ghost togglebig" pressed={big} onPressedChange={setBig}>Huruf Lebih Besar</Toggle.Root></Tip>
           <p className="side-note">Tanpa akun. Tanpa internet.<br />Dokumen Anda tetap di ponsel ini.</p>
@@ -421,16 +465,11 @@ export default function App() {
       <div className="maincol">
       <header className={`appbar ${headScroll.scrolled ? 'scrolled' : ''}`}>
         <Logo />
-        <div className="appbar-actions">
-          <button className="iconbtn" aria-label="Cari isi catatan" onClick={() => setPalette(true)}><SearchIcon size={26} /></button>
-          <Toggle.Root className="ghost togglebig" pressed={big} onPressedChange={setBig}>Huruf Besar</Toggle.Root>
-        </div>
         <span key={page} className="head-flash" aria-hidden="true" />
         <span className="head-progress" style={{ width: headScroll.pct + '%' }} aria-hidden="true" />
       </header>
       <div className={`topbar ${headScroll.scrolled ? 'scrolled' : ''}`}>
         <div><p className="topbar-kicker"><span className="head-dot" aria-hidden="true" />PlainSight</p><p className="topbar-title"><span key={page} className="title-swap">{pageTitle}</span></p></div>
-        <button className="searchbtn" onClick={() => setPalette(true)}><SearchIcon size={24} />Cari isi catatan Anda<span>⌘K</span></button>
         <span key={page} className="head-flash" aria-hidden="true" />
         <span className="head-progress" style={{ width: headScroll.pct + '%' }} aria-hidden="true" />
       </div>
@@ -443,7 +482,7 @@ export default function App() {
             <p className="lead">Scan label, nota, surat, paket, undangan, tiket, daftar belanja, meteran, buku utang, atau jadwal. PlainSight mendeteksi, membacakan, dan mencatat tindak lanjutnya sendiri, untuk siapa pun yang malas mengetik ulang.</p>
             <button className="hero-cta" onClick={() => dz.open()}><CameraIcon size={34} />Scan Sekarang</button>
             <div className="profiles" role="group" aria-label="Untuk siapa bacaan ini">
-              <span>Untuk:</span>{['Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={profile===pr?'on':''} aria-pressed={profile===pr} onClick={()=>setProfile(pr)}>{pr}</button>)}
+              <span>Untuk:</span>{['Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={profile===pr?'on':''} aria-pressed={profile===pr} onClick={()=>setProfile(pr)}>{pname(pr)}</button>)}
             </div>
             <p className="trust"><Icon name="check" size={24}/> Di perangkat ini · tanpa akun · huruf besar</p>
           </section>
@@ -602,7 +641,8 @@ export default function App() {
 
         {page === 'pengeluaran' && <>
           <h1>Catatan pengeluaran</h1>
-          <p className="lead">Otomatis dari nota yang selesai di-scan. Anda tidak perlu menulis item, harga, atau menekan simpan. Tersimpan hanya di perangkat ini dan bisa diekspor jadi CSV.</p>
+          <button className="search-entry" onClick={() => setPalette(true)}><SearchIcon size={26} /><span><strong>Cari isi semua catatan</strong><small>Pengeluaran, buku utang, jadwal, pengingat, riwayat</small></span></button>
+                    <p className="lead">Otomatis dari nota yang selesai di-scan. Anda tidak perlu menulis item, harga, atau menekan simpan. Tersimpan hanya di perangkat ini dan bisa diekspor jadi CSV.</p>
           {!expenses.length && (
             <section className="card auto-empty rise">
               <span className="auto-check" aria-hidden="true"><Icon name="receipt" size={38} /></span>
@@ -702,7 +742,8 @@ export default function App() {
 
         {page === 'riwayat' && <>
           <h1>Riwayat bacaan</h1>
-          <p className="lead">Setiap bacaan selesai langsung masuk riwayat otomatis. Tersimpan hanya di perangkat ini.</p>
+          <button className="search-entry" onClick={() => setPalette(true)}><SearchIcon size={26} /><span><strong>Cari isi semua catatan</strong><small>Pengeluaran, buku utang, jadwal, pengingat, riwayat</small></span></button>
+                    <p className="lead">Setiap bacaan selesai langsung masuk riwayat otomatis. Tersimpan hanya di perangkat ini.</p>
           <input className="search" type="search" placeholder="Cari bacaan…" aria-label="Cari riwayat" value={query} onChange={e => setQuery(e.target.value)} />
           {history.filter(h => h.title.toLowerCase().includes(query.toLowerCase())).map(h => (
             <article id={`history-${h.id}`} className="card row" key={h.id}>
@@ -718,7 +759,8 @@ export default function App() {
 
         {page === 'pengingat' && <>
           <h1>Pengingat dan checklist</h1>
-          <p className="lead">Dibuat otomatis dari dokumen yang selesai di-scan. Tersimpan lokal, tanpa tombol simpan.</p>
+          <button className="search-entry" onClick={() => setPalette(true)}><SearchIcon size={26} /><span><strong>Cari isi semua catatan</strong><small>Pengeluaran, buku utang, jadwal, pengingat, riwayat</small></span></button>
+                    <p className="lead">Dibuat otomatis dari dokumen yang selesai di-scan. Tersimpan lokal, tanpa tombol simpan.</p>
           {!!reminders.filter(r=>!r.done).length && <section className="card result rise" style={{'--c':'#B54708'}}><h2>Perlu perhatian</h2>
             <p className="insight reminder-insight">{reminders.filter(r=>!r.done).length} pengingat belum selesai dari semua dokumen Anda.</p>
             {reminders.filter(r=>r.mode==='obat'&&!r.done).length>1 && <p className="priceflag" role="alert">Ada {reminders.filter(r=>r.mode==='obat'&&!r.done).length} pengingat obat aktif. Tanyakan ke apoteker apakah obat-obat ini aman diminum bersamaan — PlainSight tidak menilai interaksi obat.</p>}
@@ -727,7 +769,7 @@ export default function App() {
           {reminders.filter(r=>profileFilter==='Semua'||(r.profile||'Saya')===profileFilter).slice().sort((a,b)=>(a.done-b.done)||String(a.due||'9999').localeCompare(String(b.due||'9999'))).map(r => (
             <article id={`reminder-${r.id}`} className={`card row ${highlight?.kind==='reminder'&&highlight.id===r.id?'found':''}`} key={r.id}>
               <span className="modeicon" style={{ '--c': MODES[r.mode].color, '--soft': MODES[r.mode].soft }}><Icon name="clock" /></span>
-              <div className="grow"><strong className={r.done ? 'done' : ''}>{r.label}</strong><p className="note">{r.detail} · untuk {r.profile||'Saya'}</p>
+              <div className="grow"><strong className={r.done ? 'done' : ''}>{r.label}</strong><p className="note">{r.detail} · untuk {pname(r.profile||'Saya')}</p>
                 {r.due && !r.done && (()=>{const days=Math.round((new Date(r.due+'T00:00:00')-new Date(new Date().toDateString()))/864e5);
                   return <span className={`due-badge ${days<0?'late':days<=7?'soon':''}`}>{days<0?`Lewat ${-days} hari`:days===0?'Hari ini':`${days} hari lagi`}</span>})()}
                 {r.mode==='obat' && <span className="schedule-chips"><span>Pagi sesudah makan</span><span>Siang sesudah makan</span><span>Malam sesudah makan</span></span>}
@@ -743,22 +785,103 @@ export default function App() {
           {!reminders.length && <p className="lead">Belum ada pengingat. Scan surat, pengumuman, dokumen, atau label obat; pengingat dan checklist-nya dibuat otomatis.</p>}
         </>}
 
-        {page === 'bantuan' && <>
-          <h1>Bantuan</h1>
-          <section className="card result" style={{'--c':'#007A6E'}} lang="en">
-            <h2>PlainSight in English</h2>
-            <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, food-stall menus, shop debt ledgers, family schedules, parcel labels, invitations, travel tickets, handwritten shopping lists, and electricity meters — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
+        {page === 'pengaturan' && <>
+          <h1>Setting</h1>
+          <p className="lead">Semua pengaturan tersimpan di perangkat ini dan langsung berpengaruh. Tanpa akun, tanpa internet.</p>
+
+          <section className="card settings-card rise">
+            <h2>Tampilan dan huruf</h2>
+            <p className="setting-label" id="theme-label">Tema tampilan</p>
+            <div className="segmented" role="group" aria-labelledby="theme-label">
+              {[['light', 'Terang'], ['dark', 'Gelap'], ['system', 'Sistem']].map(([value, label]) => (
+                <button key={value} className={theme === value ? 'on' : ''} aria-pressed={theme === value} onClick={() => setTheme(value)}>{label}</button>
+              ))}
+            </div>
+            <p className="note">Sistem mengikuti tema gelap atau terang di perangkat Anda dan berubah sendiri bila perangkat berubah. Sekarang tampil: {resolvedTheme === 'dark' ? 'gelap' : 'terang'}.</p>
+            <SettingSwitch title="Huruf besar" desc="Perbesar semua huruf di aplikasi, termasuk penjelasan hasil scan." checked={big} onChange={setBig} />
+            <p className="setting-preview explain">Contoh penjelasan: obat diminum pagi dan malam sesudah makan.</p>
+            <SettingSwitch title="Kontras tinggi" desc="Teks dan garis dibuat lebih gelap dan tegas agar mudah dibedakan." checked={highContrast} onChange={setHighContrast} />
+            <SettingSwitch title="Kurangi animasi" desc="Matikan gerak dan kilau bila animasi membuat pusing atau mengganggu." checked={reduceMotion} onChange={setReduceMotion} />
           </section>
-          <section className="card"><h2>Pengaturan kemudahan</h2>
-            <label className="confirm"><input type="checkbox" checked={autoSpeak} onChange={e=>setAutoSpeak(e.target.checked)} />Bacakan penjelasan otomatis begitu scan selesai</label>
-            <label className="confirm"><input type="checkbox" checked={slowVoice} onChange={e=>setSlowVoice(e.target.checked)} />Suara lebih lambat</label>
-            <p className="note">Pengaturan tersimpan di perangkat ini. Scan, deteksi jenis, catatan pengeluaran, pengingat, checklist, dan riwayat berjalan otomatis.</p></section>
-          <section className="card"><h2>Cadangan data saya</h2><p className="body">Unduh riwayat, pengingat, catatan pengeluaran, dan anggaran sebagai satu berkas JSON. Berkas ini hanya dibuat di perangkat Anda.</p>
+
+          <section className="card settings-card rise" style={{ animationDelay: '60ms' }}>
+            <h2>Suara bacaan</h2>
+            <SettingSwitch title="Bacakan otomatis" desc="Penjelasan langsung dibacakan begitu scan selesai, tanpa menekan tombol." checked={autoSpeak} onChange={setAutoSpeak} />
+            <p className="setting-label" id="voice-rate-label">Kecepatan suara</p>
+            <div className="segmented" role="group" aria-labelledby="voice-rate-label">
+              {[[0.82, 'Lambat'], [1, 'Normal'], [1.18, 'Cepat']].map(([rate, label]) => (
+                <button key={label} className={voiceRate === rate ? 'on' : ''} aria-pressed={voiceRate === rate} onClick={() => setVoiceRate(rate)}>{label}</button>
+              ))}
+            </div>
+            <button className="ghost wide" onClick={() => speak('Halo, ini contoh suara PlainSight. Kecepatan suara Anda sekarang ' + (voiceRate === 0.82 ? 'lambat' : voiceRate === 1 ? 'normal' : 'cepat') + '.', true)}>
+              <Volume2Icon size={26} />Tes Suara Sekarang
+            </button>
+          </section>
+
+          <section className="card settings-card rise" style={{ animationDelay: '120ms' }}>
+            <h2>Profil keluarga</h2>
+            <p className="body">Bacaan, pengingat, dan catatan ditandai untuk anggota keluarga ini. Satu ponsel melayani sekeluarga.</p>
+            <p className="setting-label">Profil aktif sekarang</p>
+            <div className="chips" role="group" aria-label="Profil aktif">
+              {['Saya','Ibu','Ayah','Anak'].map(pr => (
+                <button key={pr} className={`chip ${profile === pr ? 'on' : ''}`} style={{ '--c': '#007A6E', '--soft': '#E2F4F1' }} aria-pressed={profile === pr} onClick={() => setProfile(pr)}>{pname(pr)}</button>
+              ))}
+            </div>
+            <p className="setting-label">Nama panggilan keluarga</p>
+            <div className="rename-grid">
+              {['Saya','Ibu','Ayah','Anak'].map(pr => (
+                <label key={pr}>{pr}
+                  <input className="search" value={profileNames[pr]} maxLength={24} aria-label={`Nama panggilan ${pr}`}
+                    onChange={e => setProfileNames(n => ({ ...n, [pr]: e.target.value }))}
+                    onBlur={e => { if (!e.target.value.trim()) setProfileNames(n => ({ ...n, [pr]: pr })) }} />
+                </label>
+              ))}
+            </div>
+            <p className="note">Nama panggilan langsung dipakai di tombol profil dan pengingat. Catatan lama tidak berubah isinya.</p>
+          </section>
+
+          <section className="card settings-card rise" style={{ animationDelay: '180ms' }}>
+            <h2>Catatan dan pengingat</h2>
+            <label className="budget">Anggaran belanja sebulan (Rp)
+              <input type="number" inputMode="numeric" min="0" step="50000" value={budget || ''} placeholder="mis. 1500000"
+                onChange={e => setBudget(Math.max(0, Number(e.target.value) || 0))} aria-label="Anggaran belanja sebulan dalam rupiah" />
+            </label>
+            <p className="note">Dipakai grafik anggaran di Catatan Pengeluaran. Kosongkan bila tidak mau memakai anggaran.</p>
+            <SettingSwitch title="Getar saat selesai scan" desc="Ponsel bergetar sekali begitu catatan atau pengingat otomatis tersimpan." checked={vibrate} onChange={v => { setVibrate(v); if (v) navigator.vibrate?.(60) }} />
+          </section>
+
+          <section className="card settings-card rise" style={{ animationDelay: '240ms' }}>
+            <h2>Cadangan data saya</h2>
+            <p className="body">Unduh riwayat, pengingat, catatan pengeluaran, anggaran, dan pengaturan sebagai satu berkas JSON. Berkas hanya dibuat di perangkat Anda.</p>
             <button className="primary" onClick={exportBackup}><Icon name="download" />Unduh Cadangan JSON</button>
             <input ref={importRef} type="file" accept="application/json,.json" hidden aria-label="Pilih berkas cadangan PlainSight"
               onChange={e => { importBackup(e.target.files?.[0]); e.target.value = '' }} />
             <button className="ghost wide" onClick={() => importRef.current?.click()}>Pulihkan dari Cadangan JSON</button>
-            <p className="note">Pemulihan mengganti data lokal saat ini dan bisa diurungkan dari pemberitahuan sesudahnya. Berkas tidak diunggah ke mana pun.</p></section>
+            <p className="note">Pemulihan mengganti data dan pengaturan lokal saat ini dan bisa diurungkan dari pemberitahuan sesudahnya. Berkas tidak diunggah ke mana pun.</p>
+          </section>
+
+          <section className="card settings-card danger-card rise" style={{ animationDelay: '300ms' }}>
+            <h2>Data di perangkat ini</h2>
+            <p className="body">Sekarang tersimpan: {history.length} riwayat bacaan, {expenses.length} catatan pengeluaran, {reminders.length} pengingat. Semuanya hanya di perangkat ini.</p>
+            <button className="ghost wide" disabled={!history.length} onClick={() => { const old = history; setHistory([]); toast('Riwayat bacaan dihapus.', { action: { label: 'Urungkan', onClick: () => setHistory(old) } }) }}>Hapus Riwayat Bacaan</button>
+            <button className="ghost wide" disabled={!reminders.some(r => r.done)} onClick={() => { const old = reminders; setReminders(reminders.filter(r => !r.done)); toast('Pengingat selesai dibersihkan.', { action: { label: 'Urungkan', onClick: () => setReminders(old) } }) }}>Bersihkan Pengingat Selesai</button>
+            <button className="ghost wide danger-btn" onClick={() => setWipeOpen(true)}><Icon name="trash" size={24} />Hapus Semua Data</button>
+            <p className="note">Menghapus semua data tidak mengubah pengaturan huruf, suara, dan profil. Unduh cadangan dulu bila masih dibutuhkan.</p>
+          </section>
+
+          <section className="card settings-card rise" style={{ animationDelay: '360ms' }}>
+            <h2>Tentang PlainSight</h2>
+            <p className="body"><Icon name="shield" size={24} /> Dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet.</p>
+            <p className="body">Halaman publik ini demo alur dengan contoh fiktif berlabel jujur. Pipeline model lokal ada di repo untuk jendela submit VisionPsy 11–17 Januari 2027.</p>
+            <button className="ghost wide" onClick={() => document.getElementById('bantuan')?.scrollIntoView({ behavior: 'smooth' })}><Icon name="help" size={24} />Baca Bantuan di Bawah</button>
+          </section>
+
+          <h2 className="settings-help-title" id="bantuan">Bantuan</h2>
+          <p className="lead">Panduan singkat memakai PlainSight, tetap di dalam menu Setting.</p>
+          <section className="card result" style={{'--c':'#007A6E'}} lang="en">
+            <h2>PlainSight in English</h2>
+            <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, food-stall menus, shop debt ledgers, family schedules, parcel labels, invitations, travel tickets, handwritten shopping lists, and electricity meters — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
+          </section>
           {[['Cara foto yang baik', 'Pegang ponsel lurus di atas label. Pastikan cahaya cukup, tulisan memenuhi layar, dan tidak miring. Foto buram tetap kami coba baca, bagian yang tidak terbaca akan ditandai, tidak dikarang.'],
             ['Privasi Anda', 'PlainSight dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet. Riwayat dan pengingat tersimpan lokal dan bisa dihapus kapan saja.'],
             ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, menu warung beserta harganya dibacakan, buku utang warung menjadi pengingat piutang untuk pedagang, label paket menjadi pengingat resi, undangan dan tiket menjadi pengingat acara dan keberangkatan, daftar belanja tulisan tangan menjadi checklist belanja, dan meteran listrik menjadi catatan angka pemakaian. Bukan hanya untuk penglihatan kurang jelas: siapa pun yang tidak mau mengetik ulang bisa memakainya. Semua lewat satu alur yang sama: foto, dengar penjelasan, dan tindak lanjutnya tercatat otomatis. Nota masuk catatan pengeluaran, tenggat dan acara jadi pengingat, dokumen jadi checklist, dan semua bacaan masuk riwayat.'],
@@ -768,6 +891,7 @@ export default function App() {
               <button className="ghost" onClick={() => speak(`${t}. ${b}`)}><Icon name="ear" size={24} />Dengarkan</button></section>
           ))}
         </>}
+
       </main>
 
       <footer><p>PlainSight · dibaca di perangkat ini · contoh pada demo bersifat fiktif</p></footer>
@@ -812,6 +936,20 @@ export default function App() {
           })}
         </Command.List>
       </Command.Dialog>
+      <Dialog.Root open={wipeOpen} onOpenChange={setWipeOpen}>
+        <Dialog.Portal><Dialog.Overlay className="overlay" />
+          <Dialog.Content className="dialog" aria-label="Hapus semua data">
+            <Dialog.Title className="drawer-title">Hapus semua data?</Dialog.Title>
+            <Dialog.Description className="note">Riwayat bacaan, catatan pengeluaran, pengingat, dan anggaran di perangkat ini dihapus. Pengaturan huruf, suara, dan profil tetap. Sesudahnya masih bisa diurungkan dari pemberitahuan.</Dialog.Description>
+            <button className="primary danger-primary" onClick={() => {
+              const old = { history, reminders, expenses, budget }
+              setHistory([]); setReminders([]); setExpenses([]); setBudget(0); setWipeOpen(false)
+              toast('Semua data dihapus dari perangkat ini.', { action: { label: 'Urungkan', onClick: () => { setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget) } } })
+            }}><Icon name="trash" size={26} />Ya, Hapus Semua Data</button>
+            <Dialog.Close asChild><button className="ghost wide">Batal, Jangan Hapus</button></Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <Dialog.Root open={editIdx !== null} onOpenChange={o => !o && setEditIdx(null)}>
         <Dialog.Portal><Dialog.Overlay className="overlay" />
           <Dialog.Content className="dialog" aria-label="Perbaiki data">

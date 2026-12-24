@@ -83,7 +83,7 @@ def run(pw, name, viewport):
     print(name, "checklist + pengingat obat otomatis OK")
 
     for label, shot in [("Catatan", "pengeluaran"), ("Riwayat", "riwayat"),
-                        ("Jadwal", "pengingat"), ("Bantu", "bantuan")]:
+                        ("Jadwal", "pengingat"), ("Setting", "pengaturan")]:
         page.locator(".nav button").filter(has_text=label).first.click()
         page.wait_for_timeout(500)
         overflow(page, name, shot)
