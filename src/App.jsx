@@ -232,7 +232,7 @@ export default function App() {
           )}
 
           {stage >= 1 && stage <= 3 && (
-            <section className="card" aria-live="polite">
+            <section className="card" aria-live="polite" role="status" aria-label="Sedang membaca">
               {stages.map((s, i) => <p key={s} className={`step ${stage > i ? 'lit' : ''}`}><span className="stepdot" />{s}{stage === i + 1 ? '…' : ''}</p>)}
               <button className="ghost wide" onClick={() => { clearInterval(timer.current); setStage(0) }}>Batalkan</button>
             </section>
@@ -383,6 +383,10 @@ export default function App() {
 
         {page === 'bantuan' && <>
           <h1>Bantuan</h1>
+          <section className="card result" style={{'--c':'#007A6E'}} lang="en">
+            <h2>PlainSight in English</h2>
+            <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, and food-stall menus — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and turns it into a reminder, checklist, or expense record. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
+          </section>
           {[['Cara foto yang baik', 'Pegang ponsel lurus di atas label. Pastikan cahaya cukup, tulisan memenuhi layar, dan tidak miring. Foto buram tetap kami coba baca, bagian yang tidak terbaca akan ditandai, tidak dikarang.'],
             ['Privasi Anda', 'PlainSight dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet. Riwayat dan pengingat tersimpan lokal dan bisa dihapus kapan saja.'],
             ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, serta menu warung beserta harganya dibacakan. Semua lewat satu alur yang sama: foto, dengar penjelasan, lalu bertindak.'],
