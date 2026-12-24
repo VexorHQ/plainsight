@@ -765,12 +765,12 @@ export default function App() {
             </div>
             <div className="eco-map" aria-label="Peta jaringan ekosistem">
               <svg className="eco-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M50 55 L17 30" /><path d="M50 55 L83 30" /><path d="M50 55 L17 84" /><path d="M50 55 L83 84" />
-                <path d="M50 55 L50 13" />
-                <path className="cross" d="M17 30 L83 84" /><path className="cross" d="M83 30 L17 84" />
-                <path className="cross" d="M17 30 L83 30" /><path className="cross" d="M17 84 L83 84" />
-                <path className="cross" d="M50 13 L17 30" /><path className="cross" d="M50 13 L83 30" />
-                <path className="cross" d="M50 13 L17 84" /><path className="cross" d="M50 13 L83 84" />
+                <path d="M50 59 L17 34" /><path d="M50 59 L83 34" /><path d="M50 59 L17 85" /><path d="M50 59 L83 85" />
+                <path d="M50 59 L50 15" />
+                <path className="cross" d="M17 34 L83 85" /><path className="cross" d="M83 34 L17 85" />
+                <path className="cross" d="M17 34 L83 34" /><path className="cross" d="M17 85 L83 85" />
+                <path className="cross" d="M50 15 L17 34" /><path className="cross" d="M50 15 L83 34" />
+                <path className="cross" d="M50 15 L17 85" /><path className="cross" d="M50 15 L83 85" />
               </svg>
               {ECOSYSTEM.map(sub => (
                 <button key={sub.id} className={`eco-node node-${sub.id}`} style={{ '--c': sub.color }}

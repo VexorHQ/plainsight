@@ -1654,3 +1654,31 @@ footer{font-size:13.5px}
   .node-baca{top:54%}
   .node-keluarga,.node-usaha{top:82%}
 }
+
+/* ===== Ronde 20: peta ekosistem ringkas (permintaan Junes dari screenshot mobile) ===== */
+.eco-map{min-height:380px;border-radius:24px}
+.eco-node{width:124px;padding:9px 8px;border-radius:18px;gap:1px}
+.eco-node .eco-ic{width:32px;height:32px;border-radius:11px}
+.eco-node .eco-ic svg{width:17px;height:17px}
+.eco-node strong{font-size:14px;line-height:1.2}
+.eco-node small{font-size:10.5px;line-height:1.3}
+.node-warga{top:15.5%;width:124px}
+.node-dompet,.node-sehat{top:34%}
+.node-baca{top:59%;width:140px}
+.node-keluarga,.node-usaha{top:85%}
+.eco-pulse.p1{--tx:-110px;--ty:-70px}.eco-pulse.p2{--tx:110px;--ty:-70px}
+.eco-pulse.p3{--tx:-110px;--ty:72px}.eco-pulse.p4{--tx:110px;--ty:72px}
+@media(max-width:720px){
+  .eco-map{min-height:460px;border-radius:22px}
+  .eco-node{width:104px;padding:8px 6px;border-radius:16px}
+  .eco-node .eco-ic{width:30px;height:30px;border-radius:10px}
+  .eco-node .eco-ic svg{width:16px;height:16px}
+  .eco-node strong{font-size:13.5px}
+  .eco-node small{font-size:9.5px;line-height:1.3}
+  .node-warga{top:12%;width:104px}
+  .node-dompet,.node-sehat{top:33.5%}
+  .node-baca{top:58%;width:112px}
+  .node-keluarga,.node-usaha{top:84%}
+  .eco-pulse.p1{--tx:-82px;--ty:-88px}.eco-pulse.p2{--tx:82px;--ty:-88px}
+  .eco-pulse.p3{--tx:-82px;--ty:92px}.eco-pulse.p4{--tx:82px;--ty:92px}
+}
