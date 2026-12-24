@@ -492,3 +492,132 @@ main .card.row{align-items:flex-start}
   .glance{padding:18px}
 }
 @media(prefers-reduced-motion:reduce){.autoflow li,.autoflow li::after,.chips.examples .chip,.expense-hero{animation:none!important}}
+
+/* ===== Ronde 11: modern + KEDALAMAN visual =====
+   Lapisan: latar mesh -> permukaan -> kartu -> elemen melayang.
+   Bayangan berjenjang, highlight atas, oklusi mengikuti elevasi. */
+:root{
+  --ink:#0A1F33; --ink-2:#2C4A63; --ink-3:#55748E;
+  --teal:#00897B; --teal-deep:#005F56; --teal-bright:#00C2A8; --teal-soft:#DDF5F0;
+  --sky:#E8F2FA; --paper:#FFFFFF; --line:#DCEAF4; --line-2:#C4DDEF;
+  --r-l:30px; --r-xl:40px;
+  --elev-1:0 1px 2px rgba(10,31,51,.05),0 4px 14px rgba(10,31,51,.06);
+  --elev-2:0 2px 4px rgba(10,31,51,.06),0 12px 28px rgba(10,31,51,.10),0 28px 56px rgba(10,31,51,.08);
+  --elev-3:0 4px 8px rgba(10,31,51,.08),0 20px 44px rgba(10,31,51,.16),0 44px 88px rgba(10,31,51,.14);
+  --inset-hi:inset 0 1px 0 rgba(255,255,255,.75);
+  --ease:cubic-bezier(.22,.9,.24,1);
+}
+body{background:#DFEDF8}
+/* Latar berlapis: mesh warna + cahaya atas + vignette bawah */
+.maincol{position:relative;background:
+  radial-gradient(900px 520px at 88% -160px,rgba(255,214,120,.55),transparent 62%),
+  radial-gradient(760px 560px at -10% 22%,rgba(0,194,168,.20),transparent 60%),
+  radial-gradient(680px 520px at 105% 78%,rgba(70,150,230,.18),transparent 62%),
+  linear-gradient(180deg,#EAF4FC 0,#F4FAFF 340px,#EFF7F3 78%,#E6F0F8 100%)}
+main{position:relative;z-index:1}
+.topbar{position:relative;z-index:1}
+.topbar-title{font-size:38px;letter-spacing:-.03em}
+.topbar-kicker{letter-spacing:.18em;color:var(--teal-deep)}
+.searchbtn{border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.72);backdrop-filter:blur(14px) saturate(1.4);
+  box-shadow:var(--elev-1),var(--inset-hi);border-radius:20px}
+.searchbtn:hover{box-shadow:var(--elev-2),var(--inset-hi);transform:translateY(-2px)}
+
+/* Sidebar gelap berlapis: ink gradient, cahaya teal, nav glass */
+.sidebar{background:
+  radial-gradient(420px 300px at 110% -60px,rgba(0,194,168,.38),transparent 62%),
+  radial-gradient(360px 420px at -20% 92%,rgba(245,179,1,.16),transparent 60%),
+  linear-gradient(178deg,#0D2B42 0,#0A2236 52%,#071A2B 100%);
+  border-right:0;box-shadow:24px 0 64px rgba(7,26,43,.28);z-index:2}
+.sidebar .logo{color:#fff;text-shadow:0 2px 18px rgba(0,194,168,.35)}
+.side-tag{color:#A9C8DC}
+.nav button{color:#B9D2E4;border:1px solid transparent}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff;transform:translateX(4px)}
+.nav button.on{background:linear-gradient(135deg,#00C2A8,#00897B 55%,#00695F);color:#fff;
+  border-color:rgba(255,255,255,.28);box-shadow:0 16px 36px rgba(0,168,150,.42),inset 0 1px 0 rgba(255,255,255,.45)}
+.navbadge{box-shadow:0 6px 16px rgba(245,179,1,.5)}
+.badge{background:rgba(0,194,168,.16);color:#8FE8D8;border:1px solid rgba(0,194,168,.35);backdrop-filter:blur(8px)}
+.sidebar .ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:#E6F4FB;backdrop-filter:blur(8px)}
+.sidebar .ghost:hover{border-color:rgba(255,255,255,.45)}
+.sidebar .ghost.togglebig[data-state="on"]{background:linear-gradient(135deg,#00C2A8,#00897B);color:#fff}
+.side-note{color:#7FA3BC}
+
+/* Hero: permukaan dalam, orb berlapis, grid halus, elevasi tertinggi */
+.hero{border-radius:44px;padding:44px 46px 38px;border:1px solid rgba(255,255,255,.22);
+  background:
+   radial-gradient(560px 380px at 92% -10%,rgba(255,214,120,.5),transparent 58%),
+   radial-gradient(520px 460px at -8% 115%,rgba(0,194,168,.55),transparent 60%),
+   linear-gradient(138deg,#063B36 0,#00695F 42%,#00897B 72%,#00A896 100%);
+  box-shadow:0 6px 14px rgba(0,60,54,.22),0 30px 64px rgba(0,80,72,.34),0 56px 110px rgba(0,60,54,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+  background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);
+  background-size:54px 54px;mask-image:radial-gradient(620px 420px at 82% 0,#000,transparent 72%)}
+.hero h1{text-shadow:0 4px 34px rgba(0,40,36,.45);letter-spacing:-.04em}
+.hero-kicker{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);
+  display:inline-flex;padding:9px 18px 9px 14px;border-radius:999px;color:#DFF7F1}
+.hero-cta{background:linear-gradient(180deg,#FFFFFF,#EAFBF6);border-radius:26px;
+  box-shadow:0 4px 10px rgba(0,40,36,.22),0 22px 44px rgba(0,40,36,.38),inset 0 1px 0 #fff}
+.hero-cta:hover{transform:translateY(-4px);box-shadow:0 8px 16px rgba(0,40,36,.24),0 32px 60px rgba(0,40,36,.42),inset 0 1px 0 #fff}
+.profiles button{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.34);backdrop-filter:blur(8px)}
+.profiles button.on{background:#fff;box-shadow:0 12px 28px rgba(0,40,36,.34)}
+.trust{color:#AEE9DC}
+
+/* Kartu berelevasi: highlight atas + bayangan jenjang + angkat saat hover */
+.card,.glance,.autoflow li,.stage{border:1px solid rgba(255,255,255,.85);background:linear-gradient(180deg,#FFFFFF,#F7FCFF);
+  box-shadow:var(--elev-2),var(--inset-hi)}
+.card{border-radius:34px}
+.card.result{border-left:0;position:relative;overflow:hidden}
+.card.result::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:linear-gradient(180deg,var(--c),transparent 130%)}
+.autoflow li{border-radius:26px;transition:transform .28s var(--ease),box-shadow .28s}
+.autoflow li:hover{transform:translateY(-5px);box-shadow:var(--elev-3),var(--inset-hi)}
+.autoflow span{background:linear-gradient(145deg,#00C2A8,#00695F);box-shadow:0 12px 26px rgba(0,137,123,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+.glance{border-radius:30px}
+.glance strong{letter-spacing:-.03em}
+
+/* Contoh: kartu bento berelevasi, ikon cakram gradient */
+.chips.examples .chip{border:1px solid rgba(255,255,255,.9);background:linear-gradient(180deg,#fff,var(--soft));
+  box-shadow:var(--elev-1),var(--inset-hi);border-radius:26px}
+.chips.examples .chip:hover{transform:translateY(-6px) scale(1.02);box-shadow:var(--elev-3),var(--inset-hi)}
+.chips.examples .chip svg{filter:drop-shadow(0 6px 10px rgba(10,31,51,.22))}
+
+/* Panggung scan: cekungan dalam + sudut melayang */
+.stage{background:linear-gradient(180deg,#F2F9FE,#E4F1FA);border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 3px 18px rgba(10,60,100,.14),inset 0 -2px 8px rgba(255,255,255,.9),var(--elev-2)}
+.stage:hover{transform:translateY(-3px);box-shadow:inset 0 3px 18px rgba(10,60,100,.12),var(--elev-3)}
+.corner{filter:drop-shadow(0 4px 8px rgba(0,137,123,.4))}
+.labelcard{box-shadow:0 4px 10px rgba(90,70,10,.14),0 26px 52px rgba(90,70,10,.22)}
+.demo-tag{box-shadow:0 10px 22px rgba(245,179,1,.5)}
+
+/* Tombol utama gradient berelevasi */
+.primary{background:linear-gradient(145deg,#00B39B,#007A6E 58%,#005F56);border-radius:26px;
+  box-shadow:0 6px 14px rgba(0,95,86,.26),0 24px 48px rgba(0,122,110,.36),inset 0 1px 0 rgba(255,255,255,.4)}
+.primary:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(0,95,86,.28),0 34px 62px rgba(0,122,110,.42),inset 0 1px 0 rgba(255,255,255,.4)}
+.ghost{box-shadow:var(--elev-1),var(--inset-hi)}
+.fix{box-shadow:var(--elev-1),var(--inset-hi);background:linear-gradient(180deg,#fff,#EFF7FD)}
+.modeicon{background:linear-gradient(150deg,var(--soft),#fff);box-shadow:var(--elev-1),var(--inset-hi)}
+.auto-check{background:linear-gradient(145deg,#00C2A8,#00695F);box-shadow:0 16px 36px rgba(0,137,123,.46),inset 0 1px 0 rgba(255,255,255,.5)}
+.auto-proof{box-shadow:var(--elev-1),var(--inset-hi)}
+.expense-hero{background:radial-gradient(480px 300px at 95% -20%,rgba(255,180,200,.5),transparent 58%),linear-gradient(138deg,#6E0A29,#A4133C 55%,#C2184A);
+  border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 18px rgba(110,10,41,.26),0 34px 68px rgba(164,19,60,.36),inset 0 1px 0 rgba(255,255,255,.35)}
+.bar-track{box-shadow:inset 0 2px 7px rgba(10,60,100,.16)}
+.bar{box-shadow:0 5px 14px rgba(10,60,100,.2)}
+.search,.budget input{box-shadow:inset 0 2px 9px rgba(10,60,100,.10),var(--inset-hi)}
+.drawer{box-shadow:0 -10px 30px rgba(10,31,51,.18),0 -40px 90px rgba(10,31,51,.32)}
+.dialog,.palette{box-shadow:0 14px 34px rgba(10,31,51,.2),0 48px 110px rgba(10,31,51,.36)}
+.fab{background:linear-gradient(150deg,#00C2A8,#00695F);box-shadow:0 10px 22px rgba(0,95,86,.34),0 30px 60px rgba(0,95,86,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+.section-title{letter-spacing:-.025em}
+h1,h2,h3{letter-spacing:-.025em}
+
+/* Mobile: app bar glass, tab bar melayang berelevasi, hero dalam */
+@media(max-width:720px){
+  .appbar{background:rgba(234,244,252,.78);backdrop-filter:blur(18px) saturate(1.5);
+    border-bottom:1px solid rgba(255,255,255,.7);box-shadow:0 14px 36px rgba(10,60,100,.12)}
+  .iconbtn,.appbar .ghost{box-shadow:var(--elev-1),var(--inset-hi)}
+  .hero{border-radius:38px;padding:32px 24px 28px}
+  .nav{background:rgba(13,43,66,.92);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 10px 26px rgba(7,26,43,.3),0 34px 72px rgba(7,26,43,.42),inset 0 1px 0 rgba(255,255,255,.2);border-radius:34px}
+  .nav button{color:#A9C8DC}
+  .nav button.on{background:linear-gradient(150deg,#00C2A8,#007A6E);color:#fff;
+    box-shadow:0 14px 32px rgba(0,168,150,.5),inset 0 1px 0 rgba(255,255,255,.45)}
+  .card{border-radius:30px}
+}
+@media(prefers-reduced-motion:reduce){.autoflow li:hover,.chips.examples .chip:hover,.hero-cta:hover,.primary:hover{transform:none}}
