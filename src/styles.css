@@ -276,3 +276,110 @@ h2[tabindex]:focus{outline:4px solid #1479C9;outline-offset:4px;border-radius:8p
   .primary svg{flex:none}
   .screenhead{font-size:13px;letter-spacing:.11em}
 }
+
+/* ===== Ronde 8: rombakan seperti aplikasi + animasi hidup ===== */
+/* Top bar aplikasi (desktop) & app bar (mobile) */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:880px;margin:0 auto;padding:26px 34px 4px}
+.topbar-kicker{margin:0;font-family:var(--font-head);font-weight:800;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.topbar-title{margin:2px 0 0;font-family:var(--font-head);font-weight:800;font-size:34px;letter-spacing:-.02em;color:var(--ink)}
+.searchbtn{min-height:58px;border:2px solid var(--line-2);background:rgba(255,255,255,.92);border-radius:18px;padding:10px 18px;
+  display:flex;align-items:center;gap:11px;font-weight:700;font-size:18px;color:var(--ink-2);cursor:pointer;
+  transition:transform .18s var(--ease),border-color .18s,box-shadow .18s}
+.searchbtn:hover{transform:translateY(-2px);border-color:#8FC3E4;box-shadow:var(--shadow-s)}
+.searchbtn span{margin-left:8px;background:var(--sky);border:1.5px solid var(--line-2);border-radius:8px;padding:2px 9px;font-size:15px}
+.appbar-actions{display:flex;align-items:center;gap:10px}
+.iconbtn{width:54px;height:54px;border-radius:17px;border:2px solid var(--line-2);background:#fff;color:#0B4F7C;
+  display:grid;place-items:center;cursor:pointer;transition:transform .18s var(--ease)}
+.iconbtn:active{transform:scale(.93)}
+.togglebig[data-state="on"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.tipwrap{display:inline-flex}
+.tooltip{z-index:80;background:var(--ink);color:#fff;font-weight:700;font-size:17px;padding:10px 16px;border-radius:13px;
+  box-shadow:var(--shadow-m);animation:tipin .18s var(--ease) both;pointer-events:none}
+@keyframes tipin{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}
+
+/* FAB kamera melayang di atas tab bar (pola aplikasi) */
+.fab{position:fixed;right:22px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:61;width:78px;height:78px;border-radius:26px;border:0;
+  background:linear-gradient(145deg,var(--teal-bright),var(--teal-deep));color:#fff;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 22px 46px rgba(0,90,80,.42);transition:transform .2s var(--ease),box-shadow .2s;animation:fabin .5s var(--ease) both}
+.fab:hover{transform:translateY(-4px) scale(1.04)}
+.fab:active{transform:scale(.94)}
+@keyframes fabin{from{opacity:0;transform:translateY(26px) scale(.8)}to{opacity:1;transform:none}}
+@media(min-width:721px){.fab{bottom:30px;right:34px}}
+
+/* Palet cari cepat cmdk */
+.palette{position:fixed;z-index:70;left:50%;top:12dvh;transform:translateX(-50%);width:min(92vw,600px);
+  background:#fff;border-radius:28px;box-shadow:0 36px 90px rgba(14,42,63,.36);overflow:hidden;animation:palettein .26s var(--ease) both}
+@keyframes palettein{from{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
+.palette [cmdk-input]{width:100%;border:0;border-bottom:2px solid var(--line);padding:22px 26px;font-size:23px;font-weight:700;color:var(--ink);outline:none}
+.palette [cmdk-list]{max-height:52dvh;overflow-y:auto;padding:12px}
+.palette [cmdk-group-heading]{font-family:var(--font-head);font-weight:800;font-size:14px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);padding:14px 14px 6px}
+.palette [cmdk-item]{min-height:60px;display:flex;align-items:center;padding:10px 16px;border-radius:16px;font-size:21px;font-weight:700;color:var(--ink-2);cursor:pointer}
+.palette [cmdk-item][data-selected="true"]{background:var(--teal-soft);color:var(--teal-deep)}
+.palette [cmdk-empty]{padding:24px;font-size:20px;color:var(--ink-3)}
+
+/* Transisi layar arah geser + isi bertahap */
+.page{animation:screenin .42s var(--ease) both}
+@keyframes screenin{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+main .card,main .warnbox{animation:rise .55s var(--ease) both}
+main .card:nth-of-type(2){animation-delay:50ms}
+main .card:nth-of-type(3){animation-delay:100ms}
+main .card:nth-of-type(4){animation-delay:150ms}
+
+/* Hero hidup: matahari berdenyut, kilau menyapu, ikon sapaan melayang */
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 48%,transparent 64%);
+  transform:translateX(-120%);animation:heroshine 6.5s ease-in-out infinite}
+@keyframes heroshine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.hero-kicker{display:flex;align-items:center;gap:10px}
+.hero-kicker svg{animation:floaty 3.2s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.hero-cta{position:relative;overflow:hidden}
+.hero-cta::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(0,168,150,.16) 50%,transparent 65%);
+  transform:translateX(-130%);animation:heroshine 4.2s ease-in-out infinite}
+
+/* Tile, chip, tab, tombol: micro-interaction pegas */
+.modetile .modeicon{transition:transform .28s var(--ease)}
+.modetile:hover .modeicon{transform:translateY(-5px) scale(1.1) rotate(-4deg)}
+.modetile.on .modeicon{animation:tilepop .45s var(--ease)}
+@keyframes tilepop{0%{transform:scale(.8)}55%{transform:scale(1.16) rotate(3deg)}100%{transform:scale(1)}}
+.chip:active,.primary:active,.modebtn:active,.modeopt:active{transform:scale(.97)}
+.nav button{transition:background .25s var(--ease),color .25s,transform .25s var(--ease)}
+.nav button svg,.nav button>div{transition:transform .3s var(--ease)}
+.nav button.on svg,.nav button.on>div{transform:translateY(-3px) scale(1.12)}
+.nav button:active{transform:scale(.95)}
+.primary{transition:transform .18s var(--ease),box-shadow .18s}
+.fix:active,.ghost:active{transform:scale(.96)}
+
+/* Hasil & grafik hidup */
+.explain{animation:explainin .6s var(--ease) both}
+@keyframes explainin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.bar{animation:bargrow 1s var(--ease) both;transform-origin:left}
+@keyframes bargrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.field{animation:rise .45s var(--ease) both}
+.field:nth-child(3){animation-delay:60ms}.field:nth-child(4){animation-delay:120ms}.field:nth-child(5){animation-delay:180ms}
+.step.lit .stepdot{animation:steppop .5s var(--ease)}
+@keyframes steppop{0%{transform:scale(.5)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.empty-icon{display:inline-grid;place-items:center;color:var(--teal);animation:floaty 3.6s ease-in-out infinite}
+.stage{transition:border-color .2s,box-shadow .3s,transform .3s var(--ease)}
+.stage:hover{transform:translateY(-3px);box-shadow:var(--shadow-l)}
+.labelcard{animation:labelin .55s var(--ease) both}
+@keyframes labelin{from{opacity:0;transform:rotate(-2.4deg) translateY(20px)}to{opacity:1;transform:rotate(-.6deg)}}
+.warnbox{animation:warnin .5s var(--ease) both}
+@keyframes warnin{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.row .modeicon{transition:transform .28s var(--ease)}
+.row:hover .modeicon{transform:scale(1.1) rotate(-4deg)}
+
+/* Mobile app: judul layar besar, tab bar pegas, FAB di atas tab */
+@media(max-width:720px){
+  .topbar{display:none}
+  .appbar{padding:14px 16px 8px}
+  main{padding-bottom:150px}
+  .nav{border-radius:30px;padding:7px}
+  .nav button.on{box-shadow:0 12px 26px rgba(0,122,110,.34)}
+  .fab{width:72px;height:72px;border-radius:24px;right:16px}
+  .hero{border-radius:34px}
+  .palette{top:8dvh}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero::after,.hero-cta::after,.hero-kicker svg,.empty-icon,.fab{animation:none!important}
+}

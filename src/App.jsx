@@ -4,7 +4,43 @@ import { Toaster, toast } from 'sonner'
 import { Drawer } from 'vaul'
 import * as Dialog from '@radix-ui/react-dialog'
 import NumberFlow from '@number-flow/react'
+import { Command } from 'cmdk'
+import * as Toggle from '@radix-ui/react-toggle'
+import { useFloating, offset, flip, shift, useHover, useFocus, useDismiss, useRole, useInteractions, FloatingPortal } from '@floating-ui/react'
+import { CameraIcon, Volume2Icon, BellRingIcon, SearchIcon } from '@animateicons/react/lucide'
+import { EyeIcon } from './icons/eye.jsx'
+import { WalletIcon } from './icons/wallet.jsx'
+import { BellIcon } from './icons/bell.jsx'
+import { SunIcon } from './icons/sun.jsx'
+import { MoonIcon } from './icons/moon.jsx'
+import { ScanTextIcon } from './icons/scan-text.jsx'
 import { MODES, SAMPLES } from './data.js'
+
+/* Tooltip Floating UI: penjelasan tombol tanpa memenuhi layar lansia */
+function Tip({ label, children }) {
+  const [open, setOpen] = useState(false)
+  const { refs, floatingStyles, context } = useFloating({
+    open, onOpenChange: setOpen, placement: 'bottom',
+    middleware: [offset(10), flip(), shift({ padding: 12 })],
+  })
+  const hover = useHover(context, { delay: { open: 350, close: 0 } })
+  const focus = useFocus(context)
+  const dismiss = useDismiss(context)
+  const role = useRole(context, { role: 'tooltip' })
+  const { getReferenceProps, getFloatingProps } = useInteractions([hover, focus, dismiss, role])
+  return <>
+    <span ref={refs.setReference} {...getReferenceProps()} className="tipwrap">{children}</span>
+    {open && <FloatingPortal><span ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()} className="tooltip">{label}</span></FloatingPortal>}
+  </>
+}
+
+const greeting = () => {
+  const h = new Date().getHours()
+  if (h >= 4 && h < 11) return ['Selamat pagi', 'sun']
+  if (h >= 11 && h < 15) return ['Selamat siang', 'sun']
+  if (h >= 15 && h < 19) return ['Selamat sore', 'sun']
+  return ['Selamat malam', 'moon']
+}
 
 const Icon = ({ name, size = 30 }) => {
   const p = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
@@ -84,6 +120,8 @@ export default function App() {
   const [photoQ, setPhotoQ] = useState(null)
   const [slowVoice, setSlowVoice] = useState(() => load('ps-slow-voice', true))
   const [expQuery, setExpQuery] = useState('')
+  const [palette, setPalette] = useState(false)
+  const importRef = useRef(null)
   const timer = useRef(null)
 
   useEffect(() => save('ps-big', big), [big])
@@ -94,6 +132,10 @@ export default function App() {
   useEffect(() => save('ps-slow-voice', slowVoice), [slowVoice])
   useEffect(() => { speechSynthesis?.cancel(); setSpeaking(false) }, [page])
   useEffect(() => () => { clearInterval(timer.current); speechSynthesis?.cancel() }, [])
+  useEffect(() => {
+    const onKey = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p) } }
+    addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey)
+  }, [])
 
   const dz = useDropzone({
     accept: { 'image/*': [] }, multiple: false,
@@ -201,6 +243,20 @@ export default function App() {
     a.download='plainsight-cadangan.json'; a.click(); URL.revokeObjectURL(a.href)
     toast.success('Cadangan data lokal diunduh.')
   }
+  const importBackup = async file => {
+    if (!file) return
+    try {
+      const data = JSON.parse(await file.text())
+      if (data.app !== 'PlainSight' || !Array.isArray(data.history) || !Array.isArray(data.reminders) || !Array.isArray(data.expenses))
+        throw new Error('bentuk')
+      const old = { history, reminders, expenses, budget }
+      setHistory(data.history.slice(0, 30)); setReminders(data.reminders)
+      setExpenses(data.expenses.map(withCats)); setBudget(Math.max(0, Number(data.budget) || 0))
+      toast.success('Cadangan dipulihkan di perangkat ini.', { action: { label: 'Urungkan', onClick: () => {
+        setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget) } } })
+    } catch { toast.error('Berkas itu bukan cadangan PlainSight yang sah. Data Anda tidak diubah.') }
+  }
+  const [greetText, greetIcon] = greeting()
   return (
     <div className={`app ${big ? 'big' : ''}`}><a className="skip" href="#isi">Lewati ke isi</a>
       <Toaster position="top-center" toastOptions={{ style: { fontSize: 19, padding: '16px 20px', borderRadius: 16 } }} />
@@ -210,29 +266,35 @@ export default function App() {
         <p className="side-tag">Foto, dengar,<br />bertindak.</p>
         <nav className="nav" aria-label="Utama">
           {navItems.map(([id, ic, lb]) => (
-            <button key={id} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}><Icon name={ic} size={26} /><span>{lb}</span>{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
+            <button key={id} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}>{id==='baca'?<EyeIcon size={27}/>:id==='pengeluaran'?<WalletIcon size={27}/>:id==='pengingat'?<BellIcon size={27}/>:<Icon name={ic} size={26} />}<span>{lb}</span>{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
           ))}
         </nav>
         <div className="sidefoot">
           <span className="badge"><span className="dot" />100% di perangkat ini</span>
-          <button className="ghost" aria-pressed={big} onClick={() => setBig(!big)}>Huruf Lebih Besar</button>
+          <Tip label="Perbesar semua huruf di aplikasi"><Toggle.Root className="ghost togglebig" pressed={big} onPressedChange={setBig}>Huruf Lebih Besar</Toggle.Root></Tip>
           <p className="side-note">Tanpa akun. Tanpa internet.<br />Dokumen Anda tetap di ponsel ini.</p>
         </div>
       </aside>
       <div className="maincol">
       <header className="appbar">
         <Logo />
-        <button className="ghost" aria-pressed={big} onClick={() => setBig(!big)}>Huruf Besar</button>
+        <div className="appbar-actions">
+          <button className="iconbtn" aria-label="Cari cepat" onClick={() => setPalette(true)}><SearchIcon size={26} /></button>
+          <Toggle.Root className="ghost togglebig" pressed={big} onPressedChange={setBig}>Huruf Besar</Toggle.Root>
+        </div>
       </header>
-      <div className="screenhead" aria-hidden="true"><span>{pageTitle}</span><span className="screenhead-dot" /><span>PlainSight</span></div>
+      <div className="topbar">
+        <div><p className="topbar-kicker">PlainSight</p><p className="topbar-title">{pageTitle}</p></div>
+        <button className="searchbtn" onClick={() => setPalette(true)}><SearchIcon size={24} />Cari mode, contoh, atau layar<span>⌘K</span></button>
+      </div>
       <main id="isi" key={page} className="page">
         {page === 'baca' && <>
           <section className="hero">
             <div className="hero-sun" aria-hidden="true" />
-            <p className="hero-kicker">Selamat pagi, mau baca apa hari ini?</p>
+            <p className="hero-kicker">{greetIcon==='sun'?<SunIcon size={26}/>:<MoonIcon size={26}/>} {greetText}, mau baca apa hari ini?</p>
             <h1>Foto label atau dokumen.<br />Kami bacakan dengan jelas.</h1>
             <p className="lead">Obat, makanan, surat, dokumen warga, struk, pengumuman, dan menu warung. Foto tidak dikirim ke internet.</p>
-            <button className="hero-cta" onClick={() => dz.open()}><Icon name="camera" />Foto Label / Dokumen</button>
+            <button className="hero-cta" onClick={() => dz.open()}><CameraIcon size={34} />Foto Label / Dokumen</button>
             <p className="trust"><Icon name="check" size={24}/> Tanpa akun <span aria-hidden="true">·</span> Tanpa internet <span aria-hidden="true">·</span> Huruf besar dan suara</p>
           </section>
           <h2 className="section-title">Mau baca apa?</h2>
@@ -248,7 +310,7 @@ export default function App() {
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
             {photo ? <img className="preview" src={photo} alt="Foto yang Anda pilih" />
               : sample ? <div className={`labelcard ${sample.id==='buram'?'blurry':''}`} role="img" aria-label={sample.title}>{sample.label.map((l, i) => <p key={i} className={i === 0 ? 'lab-head' : ''}>{l}</p>)}<span className="demo-tag">Contoh fiktif</span></div>
-              : <div className="empty"><Icon name="camera" size={64} /><p>Letakkan foto di sini, atau tekan tombol di bawah.</p></div>}
+              : <div className="empty"><span className="empty-icon"><ScanTextIcon size={64} /></span><p>Letakkan foto di sini, atau tekan tombol di bawah.</p></div>}
             {stage >= 1 && stage <= 3 && <span className="scanline" aria-hidden="true" />}
           </div>
 
@@ -306,7 +368,7 @@ export default function App() {
                 <h2 tabIndex={-1} ref={el=>el&&stage===4&&el.focus({preventScroll:true})}>Penjelasan sederhana</h2>
                 <p className="explain">{sample.explanation}</p>
                 <button className="primary" onClick={() => speak(sample.explanation)}>
-                  <Icon name="ear" />{speaking ? 'Berhenti' : 'Dengarkan Penjelasan'}
+                  <Volume2Icon size={30} />{speaking ? 'Berhenti' : 'Dengarkan Penjelasan'}
                   {speaking && <span className="wave" aria-hidden="true"><i /><i /><i /><i /></span>}
                 </button>
                 <button className="ghost wide" onClick={async()=>{try{await navigator.clipboard.writeText(sample.explanation);toast.success('Penjelasan disalin.')}catch{toast.error('Tidak bisa menyalin di perangkat ini.')}}}>Salin Penjelasan</button>
@@ -467,7 +529,11 @@ export default function App() {
             <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, and food-stall menus — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and turns it into a reminder, checklist, or expense record. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
           </section>
           <section className="card"><h2>Cadangan data saya</h2><p className="body">Unduh riwayat, pengingat, catatan pengeluaran, dan anggaran sebagai satu berkas JSON. Berkas ini hanya dibuat di perangkat Anda.</p>
-            <button className="primary" onClick={exportBackup}><Icon name="download" />Unduh Cadangan JSON</button></section>
+            <button className="primary" onClick={exportBackup}><Icon name="download" />Unduh Cadangan JSON</button>
+            <input ref={importRef} type="file" accept="application/json,.json" hidden aria-label="Pilih berkas cadangan PlainSight"
+              onChange={e => { importBackup(e.target.files?.[0]); e.target.value = '' }} />
+            <button className="ghost wide" onClick={() => importRef.current?.click()}>Pulihkan dari Cadangan JSON</button>
+            <p className="note">Pemulihan mengganti data lokal saat ini dan bisa diurungkan dari pemberitahuan sesudahnya. Berkas tidak diunggah ke mana pun.</p></section>
           {[['Cara foto yang baik', 'Pegang ponsel lurus di atas label. Pastikan cahaya cukup, tulisan memenuhi layar, dan tidak miring. Foto buram tetap kami coba baca, bagian yang tidak terbaca akan ditandai, tidak dikarang.'],
             ['Privasi Anda', 'PlainSight dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet. Riwayat dan pengingat tersimpan lokal dan bisa dihapus kapan saja.'],
             ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, serta menu warung beserta harganya dibacakan. Semua lewat satu alur yang sama: foto, dengar penjelasan, lalu bertindak.'],
@@ -482,6 +548,19 @@ export default function App() {
       <footer><p>PlainSight · dibaca di perangkat ini · contoh pada demo bersifat fiktif</p></footer>
       </div></div>
 
+      {page !== 'baca' && <button className="fab" aria-label="Foto label atau dokumen" onClick={() => { setPage('baca'); setTimeout(() => dz.open(), 60) }}><CameraIcon size={32} /></button>}
+      <Command.Dialog open={palette} onOpenChange={setPalette} label="Cari cepat PlainSight" className="palette">
+        <Command.Input placeholder="Cari mode, contoh, atau layar…" autoFocus />
+        <Command.List>
+          <Command.Empty>Tidak ada yang cocok.</Command.Empty>
+          <Command.Group heading="Layar">
+            {navItems.map(([id,,lb]) => <Command.Item key={id} onSelect={() => { setPage(id); setPalette(false) }}>{lb}</Command.Item>)}
+          </Command.Group>
+          <Command.Group heading="Contoh bacaan">
+            {SAMPLES.map(sm => <Command.Item key={sm.id} onSelect={() => { setPage('baca'); pickSample(sm); setPalette(false) }}>{sm.chip} — {sm.title}</Command.Item>)}
+          </Command.Group>
+        </Command.List>
+      </Command.Dialog>
       <Dialog.Root open={editIdx !== null} onOpenChange={o => !o && setEditIdx(null)}>
         <Dialog.Portal><Dialog.Overlay className="overlay" />
           <Dialog.Content className="dialog" aria-label="Perbaiki data">
