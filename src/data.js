@@ -10,7 +10,7 @@ export const MODES = {
 
 export const SAMPLES = [
   {
-    id: 'obat', mode: 'obat', chip: 'Contoh Obat',
+    id: 'obat', confidence: 96, mode: 'obat', chip: 'Contoh Obat',
     title: 'Label obat — data contoh fiktif',
     label: ['SEHATFARMA', 'Parasetamol 500 mg', 'Tablet salut selaput · isi 10', 'Dosis tertulis: 1 tablet, 3 kali sehari sesudah makan', 'Kedaluwarsa: Maret 2027', 'Simpan di tempat kering'],
     explanation: 'Ini obat parasetamol 500 miligram. Pada label tertulis: minum 1 tablet, 3 kali sehari, sesudah makan. Obat ini kedaluwarsa Maret 2027. Periksa lagi ke apoteker sebelum minum.',
@@ -25,7 +25,7 @@ export const SAMPLES = [
     raw: '{"mode":"obat","nama":"Parasetamol 500 mg","dosis_tertulis":"1 tablet, 3 kali sehari sesudah makan","isi":"10 tablet","kedaluwarsa":"2027-03"}',
   },
   {
-    id: 'surat', mode: 'surat', chip: 'Contoh Surat',
+    id: 'surat', confidence: 94, mode: 'surat', chip: 'Contoh Surat',
     title: 'Surat tagihan — data contoh fiktif',
     label: ['PEMERINTAH KOTA CONTOH', 'Tagihan retribusi kebersihan', 'Nomor: 0042/RTB/2026', 'Nama: Keluarga Contoh', 'Jumlah: Rp85.000', 'Jatuh tempo: 10 Januari 2027'],
     explanation: 'Ini tagihan retribusi kebersihan dari Pemerintah Kota Contoh. Jumlahnya delapan puluh lima ribu rupiah. Batas bayarnya 10 Januari 2027, jadi jangan sampai lewat tanggal itu.',
@@ -40,7 +40,7 @@ export const SAMPLES = [
     raw: '{"mode":"surat","pengirim":"Pemerintah Kota Contoh","kewajiban":"Retribusi kebersihan","jumlah":85000,"jatuh_tempo":"2027-01-10"}',
   },
   {
-    id: 'buram', mode: 'makanan', chip: 'Contoh Label Buram',
+    id: 'buram', confidence: 78, mode: 'makanan', chip: 'Contoh Label Buram',
     title: 'Label makanan buram — kasus sulit, data fiktif',
     label: ['BISKUIT GANDUM CONTOH', 'Berat bersih 200 g', 'Komposisi: gandum, gula, susu bubuk, kacang tanah', 'Gula total: 18 g per sajian', 'Mengandung alergen: susu, kacang tanah, gluten', 'Baik digunakan sebelum: 02/2027'],
     explanation: 'Ini biskuit gandum. Labelnya buram, tetapi terbaca mengandung susu, kacang tanah, dan gluten. Gulanya 18 gram per sajian, cukup tinggi. Baik digunakan sebelum Februari 2027.',
@@ -55,7 +55,7 @@ export const SAMPLES = [
     raw: '{"mode":"makanan","produk":"Biskuit Gandum Contoh","alergen":["susu","kacang tanah","gluten"],"gula_g":18,"kedaluwarsa":null}',
   },
   {
-    id: 'dokumen', mode: 'dokumen', chip: 'Contoh Dokumen',
+    id: 'dokumen', confidence: 92, mode: 'dokumen', chip: 'Contoh Dokumen',
     title: 'Dokumen warga — data contoh fiktif',
     label: ['KARTU KELUARGA CONTOH', 'Kepala keluarga: Bapak Contoh', 'Anggota: 4 orang', 'Alamat: Jalan Contoh No. 1', 'Diterbitkan: 12 Mei 2024'],
     explanation: 'Ini Kartu Keluarga contoh dengan 4 anggota. Dokumen seperti ini biasanya dibawa saat mengurus layanan warga. Data aslinya tetap di perangkat ini, tidak dikirim ke mana pun.',
@@ -70,7 +70,7 @@ export const SAMPLES = [
     raw: '{"mode":"dokumen","jenis":"Kartu Keluarga","kepala_keluarga":"Bapak Contoh","anggota":4,"diterbitkan":"2024-05-12"}',
   },
   {
-    id: 'struk', mode: 'struk', chip: 'Contoh Struk',
+    id: 'struk', confidence: 97, mode: 'struk', chip: 'Contoh Struk',
     title: 'Struk belanja warung — data contoh fiktif',
     label: ['WARUNG BERKAH CONTOH', '24 Des 2026 · 09.15', 'Beras 5 kg ........ Rp72.500', 'Minyak goreng 1 L .. Rp18.000', 'Telur 10 butir ..... Rp26.000', 'TOTAL .............. Rp116.500', 'Tunai Rp150.000 · Kembali Rp33.500'],
     explanation: 'Ini struk belanja dari Warung Berkah Contoh tanggal 24 Desember 2026. Belanjanya beras, minyak goreng, dan telur. Totalnya seratus enam belas ribu lima ratus rupiah. Uang kembaliannya tiga puluh tiga ribu lima ratus rupiah.',
@@ -87,7 +87,7 @@ export const SAMPLES = [
     raw: '{"mode":"struk","toko":"Warung Berkah Contoh","tanggal":"2026-12-24","item":["Beras 5 kg","Minyak goreng 1 L","Telur 10 butir"],"total":116500,"kembalian":33500}',
   },
   {
-    id: 'pengumuman', mode: 'pengumuman', chip: 'Contoh Pengumuman',
+    id: 'pengumuman', confidence: 93, mode: 'pengumuman', chip: 'Contoh Pengumuman',
     title: 'Papan pengumuman posyandu — data contoh fiktif',
     label: ['PENGUMUMAN POSYANDU MELATI CONTOH', 'Penimbangan balita dan cek kesehatan lansia', 'Sabtu, 3 Januari 2027', 'Pukul 08.00–11.00 WIB', 'Balai Warga RT 04 Contoh', 'Bawa buku KIA dan kartu berobat'],
     explanation: 'Ini pengumuman Posyandu Melati Contoh. Ada penimbangan balita dan cek kesehatan lansia pada Sabtu, 3 Januari 2027, pukul delapan sampai sebelas pagi di Balai Warga RT 04 Contoh. Jangan lupa membawa buku KIA dan kartu berobat.',
@@ -103,7 +103,7 @@ export const SAMPLES = [
     raw: '{"mode":"pengumuman","acara":"Penimbangan balita dan cek kesehatan lansia","tanggal":"2027-01-03","pukul":"08.00-11.00 WIB","tempat":"Balai Warga RT 04 Contoh","bawa":["buku KIA","kartu berobat"]}',
   },
   {
-    id: 'menu', mode: 'menu', chip: 'Contoh Menu',
+    id: 'menu', confidence: 95, mode: 'menu', chip: 'Contoh Menu',
     title: 'Menu warung makan — data contoh fiktif',
     label: ['WARUNG MAKAN SEDERHANA CONTOH', 'Nasi ayam goreng .... Rp18.000', 'Nasi telur dadar .... Rp12.000', 'Sayur lodeh ......... Rp8.000', 'Es teh manis ........ Rp5.000', 'Kopi tubruk ......... Rp7.000', 'Buka 07.00–21.00'],
     explanation: 'Ini menu Warung Makan Sederhana Contoh. Nasi ayam goreng delapan belas ribu rupiah. Nasi telur dadar dua belas ribu. Sayur lodeh delapan ribu. Es teh manis lima ribu, dan kopi tubruk tujuh ribu rupiah. Warung buka pukul tujuh pagi sampai sembilan malam.',

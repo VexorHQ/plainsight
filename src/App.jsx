@@ -102,6 +102,7 @@ export default function App() {
   const [sample, setSample] = useState(null)
   const [photo, setPhoto] = useState(null)
   const [mode, setMode] = useState('obat')
+  const [detected, setDetected] = useState(null) // {mode, confidence, source} hasil deteksi otomatis
   const [stage, setStage] = useState(0) // 0 idle 1..3 processing 4 done
   const [fields, setFields] = useState([])
   const [corrected, setCorrected] = useState({})
@@ -121,6 +122,8 @@ export default function App() {
   const [slowVoice, setSlowVoice] = useState(() => load('ps-slow-voice', true))
   const [expQuery, setExpQuery] = useState('')
   const [palette, setPalette] = useState(false)
+  const [profile, setProfile] = useState(() => load('ps-profile', 'Saya'))
+  const [profileFilter, setProfileFilter] = useState('Semua')
   const importRef = useRef(null)
   const timer = useRef(null)
 
@@ -130,6 +133,7 @@ export default function App() {
   useEffect(() => save('ps-expenses', expenses), [expenses])
   useEffect(() => save('ps-budget', budget), [budget])
   useEffect(() => save('ps-slow-voice', slowVoice), [slowVoice])
+  useEffect(() => save('ps-profile', profile), [profile])
   useEffect(() => { speechSynthesis?.cancel(); setSpeaking(false) }, [page])
   useEffect(() => () => { clearInterval(timer.current); speechSynthesis?.cancel() }, [])
   useEffect(() => {
@@ -142,7 +146,7 @@ export default function App() {
     onDrop: files => {
       const f = files[0]; if (!f) return
       const url = URL.createObjectURL(f)
-      setPhoto(url); setSample(null); setStage(0); setPhotoQ(null)
+      setPhoto(url); setSample(null); setStage(0); setPhotoQ(null); setDetected(null)
       const img = new Image()
       img.onload = () => {
         try {
@@ -167,7 +171,7 @@ export default function App() {
   })
 
   const pickSample = s => {
-    setSample(s); setPhoto(null); setMode(s.mode); setStage(0); setConfirmDose(false); setCorrected({}); setSavedAction(false)
+    setSample(s); setPhoto(null); setMode(s.mode); setDetected({ mode: s.mode, confidence: s.confidence, source: 'contoh' }); setStage(0); setConfirmDose(false); setCorrected({}); setSavedAction(false)
     setTimeout(() => document.getElementById('stage-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
   }
 
@@ -207,7 +211,7 @@ export default function App() {
       toast.success('Nota tersimpan di catatan Pengeluaran, hanya di perangkat ini.')
       return
     }
-    setReminders(r => [{ id: Date.now(), label: sample.action.label, detail: sample.action.detail, mode: sample.mode, done: false }, ...r])
+    setReminders(r => [{ id: Date.now(), label: sample.action.label, detail: sample.action.detail, mode: sample.mode, done: false, profile }, ...r])
     toast.success('Tersimpan di Pengingat, hanya di perangkat ini.')
   }
 
@@ -232,7 +236,7 @@ export default function App() {
   }
 
   const m = MODES[mode]
-  const stages = ['Melihat gambar', 'Membaca tulisan', 'Menyusun penjelasan']
+  const stages = ['Mendeteksi jenis dokumen', 'Membaca tulisan', 'Menyusun penjelasan']
 
   const pageTitle = { baca:'Baca', pengeluaran:'Catatan Pengeluaran', riwayat:'Riwayat', pengingat:'Pengingat', bantuan:'Bantuan' }[page]
   const navItems = [['baca','eye','Baca'],['pengeluaran','wallet','Catatan'],['riwayat','list','Riwayat'],['pengingat','bell','Pengingat'],['bantuan','help','Bantuan']]
@@ -256,6 +260,15 @@ export default function App() {
         setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget) } } })
     } catch { toast.error('Berkas itu bukan cadangan PlainSight yang sah. Data Anda tidak diubah.') }
   }
+  const priceFlags = expenses.flatMap(e => e.items.map(it => {
+    const hist = expenses.filter(x => x.id !== e.id).flatMap(x => x.items)
+      .filter(h => h.name.toLowerCase().split(' ').slice(0,2).join(' ') === it.name.toLowerCase().split(' ').slice(0,2).join(' '))
+      .map(h => h.price).sort((a,b)=>a-b)
+    if (!hist.length) return null
+    const med = hist[Math.floor(hist.length/2)]
+    return it.price > med * 1.3 ? { name: it.name, price: it.price, med, store: e.store } : null
+  })).filter(Boolean)
+  const weekTotal = (from, to) => expenses.filter(e => { const d = (Date.now() - new Date(e.date+'T00:00:00'))/864e5; return d >= from && d < to }).reduce((a,e)=>a+e.total,0)
   const [greetText, greetIcon] = greeting()
   return (
     <div className={`app ${big ? 'big' : ''}`}><a className="skip" href="#isi">Lewati ke isi</a>
@@ -293,18 +306,14 @@ export default function App() {
             <div className="hero-sun" aria-hidden="true" />
             <p className="hero-kicker">{greetIcon==='sun'?<SunIcon size={26}/>:<MoonIcon size={26}/>} {greetText}, mau baca apa hari ini?</p>
             <h1>Foto label atau dokumen.<br />Kami bacakan dengan jelas.</h1>
-            <p className="lead">Obat, makanan, surat, dokumen warga, struk, pengumuman, dan menu warung. Foto tidak dikirim ke internet.</p>
-            <button className="hero-cta" onClick={() => dz.open()}><CameraIcon size={34} />Foto Label / Dokumen</button>
+            <p className="lead">Satu tombol untuk semua. Jenis dokumen dideteksi otomatis, foto tidak dikirim ke internet.</p>
+            <button className="hero-cta" onClick={() => dz.open()}><CameraIcon size={34} />Scan Sekarang</button>
+            <div className="profiles" role="group" aria-label="Untuk siapa bacaan ini">
+              <span>Untuk:</span>{['Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={profile===pr?'on':''} aria-pressed={profile===pr} onClick={()=>setProfile(pr)}>{pr}</button>)}
+            </div>
             <p className="trust"><Icon name="check" size={24}/> Tanpa akun <span aria-hidden="true">·</span> Tanpa internet <span aria-hidden="true">·</span> Huruf besar dan suara</p>
           </section>
-          <h2 className="section-title">Mau baca apa?</h2>
-          <div className="modegrid" role="group" aria-label="Pilih jenis bacaan">
-            {Object.entries(MODES).map(([id,mm])=>(
-              <button key={id} className={`modetile ${mode===id?'on':''}`} style={{'--c':mm.color,'--soft':mm.soft}} aria-pressed={mode===id}
-                onClick={()=>{setMode(id);const sm=SAMPLES.find(x=>x.mode===id);if(sm)pickSample(sm)}}>
-                <span className="modeicon"><Icon name={mm.icon} size={34}/></span>{mm.label}
-              </button>))}
-          </div>
+          <p className="detect-note"><Icon name="eye" size={26} />Tidak perlu memilih jenis. PlainSight mendeteksi sendiri ini obat, struk, surat, atau dokumen lain, lalu menampilkannya untuk Anda periksa.</p>
           <div id="stage-box" className="stage" {...dz.getRootProps()}>
             <input {...dz.getInputProps()} aria-label="Pilih foto label atau dokumen" />
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
@@ -314,24 +323,24 @@ export default function App() {
             {stage >= 1 && stage <= 3 && <span className="scanline" aria-hidden="true" />}
           </div>
 
-          <h2 className="section-title small">Atau coba contoh</h2>
+          <h2 className="section-title small">Coba contoh — jenisnya terdeteksi otomatis</h2>
           <div className="chips" aria-label="Contoh siap coba">
             {SAMPLES.map(s => <button key={s.id} className={`chip ${sample?.id === s.id ? 'on' : ''}`} style={{ '--c': MODES[s.mode].color, '--soft': MODES[s.mode].soft }} onClick={() => pickSample(s)}><Icon name={MODES[s.mode].icon} size={24} />{s.chip}</button>)}
           </div>
 
           {(sample || photo) && stage === 0 && (
             <section className="card rise">
-              <p className="mode-line">Jenis bacaan:</p>
+              {detected && <p className="mode-line">Terdeteksi otomatis: <strong>{MODES[detected.mode].label}</strong> · keyakinan {detected.confidence}%{detected.source==='contoh' ? ' (dari contoh demo)' : ''}. Salah deteksi? Ganti di bawah.</p>}
               <Drawer.Root>
                 <Drawer.Trigger asChild>
-                  <button className="modebtn" style={{ '--c': m.color, '--soft': m.soft }}><Icon name={m.icon} />{m.label}<span>Ganti</span></button>
+                  <button className="modebtn" style={{ '--c': m.color, '--soft': m.soft }}><Icon name={m.icon} />{m.label}<span>Ini bukan {m.label}? Ganti</span></button>
                 </Drawer.Trigger>
                 <Drawer.Portal><Drawer.Overlay className="overlay" />
                   <Drawer.Content className="drawer" aria-label="Pilih jenis bacaan">
-                    <Drawer.Title className="drawer-title">Ini foto apa?</Drawer.Title><Drawer.Description className="note">Pilih jenis bacaan yang paling dekat dengan foto Anda.</Drawer.Description>
+                    <Drawer.Title className="drawer-title">Deteksi kami salah?</Drawer.Title><Drawer.Description className="note">Koreksi hanya bila hasil deteksi otomatis tidak cocok dengan foto Anda.</Drawer.Description>
                     {Object.entries(MODES).map(([id, mm]) => (
                       <Drawer.Close asChild key={id}>
-                        <button className="modeopt" style={{ '--c': mm.color, '--soft': mm.soft }} onClick={() => setMode(id)}><Icon name={mm.icon} size={34} />{mm.label}</button>
+                        <button className="modeopt" style={{ '--c': mm.color, '--soft': mm.soft }} onClick={() => { setMode(id); setDetected(d => ({ mode: id, confidence: d?.confidence ?? 0, source: 'koreksi Anda' })) }}><Icon name={mm.icon} size={34} />{mm.label}</button>
                       </Drawer.Close>
                     ))}
                   </Drawer.Content>
@@ -343,7 +352,7 @@ export default function App() {
                 <small>Cek di perangkat ini: terang {photoQ.bright}/255 · ketajaman {photoQ.sharp}</small></div>}
               <label className="confirm"><input type="checkbox" checked={slowVoice} onChange={e=>setSlowVoice(e.target.checked)} />Bacakan dengan suara lebih lambat</label>
               <button className="primary" onClick={read}><Icon name="ear" />Bacakan untuk Saya</button>
-              {photo && !sample && <p className="note">Foto Anda dibaca model VisionPsy2 yang berjalan lokal. Di halaman demo publik ini model belum terhubung, jadi gunakan contoh di atas untuk melihat alur lengkapnya. Pipeline lokal ada di repo.</p>}
+              {photo && !sample && <p className="note">Deteksi jenis dan pembacaan foto asli dijalankan model VisionPsy2 lokal. Di demo publik ini model belum terhubung, jadi deteksi foto asli menunggu model lokal; contoh di atas menunjukkan alur deteksi otomatisnya. Foto tidak dikirim ke mana pun.</p>}
             </section>
           )}
 
@@ -358,13 +367,14 @@ export default function App() {
             <section className="card result rise" style={{'--c':m.color}} aria-live="polite">
               <h2 tabIndex={-1} ref={el=>el&&el.focus({preventScroll:true})}>Foto siap, model lokal belum terhubung</h2>
               <p className="body">Di demo publik ini VisionPsy2 belum berjalan, jadi foto Anda <strong>tidak</strong> dikirim ke mana pun dan tidak ada hasil karangan. Pipeline lokal di repo membaca foto ini di perangkat pada jendela build 11–17 Januari 2027.</p>
-              <p className="body">Untuk melihat alur lengkap sekarang, coba contoh {m.label} di atas. Atau ambil foto ulang yang lebih terang dan tajam.</p>
-              <button className="primary" onClick={()=>{const sm=SAMPLES.find(x=>x.mode===mode);if(sm)pickSample(sm)}}><Icon name="eye"/>Lihat Contoh {m.label}</button>
+              <p className="body">Untuk melihat alur deteksi otomatis lengkap sekarang, coba contoh di atas. Atau ambil foto ulang yang lebih terang dan tajam.</p>
+              <button className="primary" onClick={()=>pickSample(SAMPLES[4])}><Icon name="eye"/>Lihat Contoh Deteksi Struk</button>
               <button className="ghost wide" onClick={()=>dz.open()}><Icon name="camera" size={24}/>Ambil Foto Ulang</button>
             </section>)}
           {stage === 4 && sample && (
             <div aria-live="polite">
               <section className="card result rise" style={{ '--c': m.color }}>
+                {detected && <p className="detect-banner">Terdeteksi: <strong>{MODES[detected.mode].label}</strong> · keyakinan {detected.confidence}%</p>}
                 <h2 tabIndex={-1} ref={el=>el&&stage===4&&el.focus({preventScroll:true})}>Penjelasan sederhana</h2>
                 <p className="explain">{sample.explanation}</p>
                 <button className="primary" onClick={() => speak(sample.explanation)}>
@@ -433,6 +443,9 @@ export default function App() {
           {!!expenses.length && <>
             <section className="card result rise" style={{ '--c': MODES.struk.color }}>
               <h2>Ringkasan</h2>
+              {(()=>{const w=weekTotal(0,7), prev=weekTotal(7,14); const diff=prev?Math.round((w-prev)/prev*100):null
+                return <p className="insight">7 hari terakhir {rp(w)}{diff!==null?` (${diff>=0?'naik':'turun'} ${Math.abs(diff)}% dari minggu sebelumnya)`:''}. <button className="fix" onClick={()=>speak(`Pengeluaran tujuh hari terakhir ${w} rupiah${diff!==null?`, ${diff>=0?'naik':'turun'} ${Math.abs(diff)} persen dari minggu sebelumnya`:''}.`)}>Dengarkan ringkasan mingguan</button></p>})()}
+              {priceFlags.map((f,i)=><p className="priceflag" key={i} role="alert">Harga tidak biasa: {f.name} {rp(f.price)} di {f.store}, biasanya sekitar {rp(f.med)}. Periksa nota asli.</p>)}
               {(()=>{const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];const days=Object.keys(byDay).length||1;
                 return <p className="insight">Pengeluaran terbesar: <strong>{top?top[0]:'-'}</strong> {top?rp(top[1]):''}. Rata-rata per hari tercatat {rp(Math.round(Object.values(byDay).reduce((a,b)=>a+b,0)/days))}.</p>})()}
               <label className="budget">Anggaran belanja sebulan (Rp)
@@ -510,10 +523,15 @@ export default function App() {
         {page === 'pengingat' && <>
           <h1>Pengingat dan checklist</h1>
           <p className="lead">Dari bacaan Anda, tersimpan lokal.</p>
-          {reminders.map(r => (
+          {!!reminders.filter(r=>!r.done).length && <section className="card result rise" style={{'--c':'#B54708'}}><h2>Perlu perhatian</h2>
+            <p className="insight">{reminders.filter(r=>!r.done).length} pengingat belum selesai dari semua dokumen Anda.</p>
+            {reminders.filter(r=>r.mode==='obat'&&!r.done).length>1 && <p className="priceflag" role="alert">Ada {reminders.filter(r=>r.mode==='obat'&&!r.done).length} pengingat obat aktif. Tanyakan ke apoteker apakah obat-obat ini aman diminum bersamaan — PlainSight tidak menilai interaksi obat.</p>}
+            <button className="primary" onClick={()=>speak('Pengingat yang belum selesai: '+reminders.filter(r=>!r.done).map(r=>r.label+'. '+r.detail).join('. '))}><Volume2Icon size={28}/>Dengarkan Semua Pengingat</button></section>}
+          <div className="chips" aria-label="Saring anggota keluarga">{['Semua','Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={`chip ${profileFilter===pr?'on':''}`} style={{'--c':'#007A6E','--soft':'#E2F4F1'}} aria-pressed={profileFilter===pr} onClick={()=>setProfileFilter(pr)}>{pr}</button>)}</div>
+          {reminders.filter(r=>profileFilter==='Semua'||(r.profile||'Saya')===profileFilter).map(r => (
             <article className="card row" key={r.id}>
               <span className="modeicon" style={{ '--c': MODES[r.mode].color, '--soft': MODES[r.mode].soft }}><Icon name="clock" /></span>
-              <div className="grow"><strong className={r.done ? 'done' : ''}>{r.label}</strong><p className="note">{r.detail}</p></div>
+              <div className="grow"><strong className={r.done ? 'done' : ''}>{r.label}</strong><p className="note">{r.detail} · untuk {r.profile||'Saya'}</p></div>
               <button className="fix" onClick={() => setReminders(reminders.map(x => x.id === r.id ? { ...x, done: !x.done } : x))}><Icon name="check" size={24} />{r.done ? 'Buka lagi' : 'Selesai'}</button>
               <button className="fix danger" aria-label={`Hapus pengingat ${r.label}`} onClick={() => { const old=reminders; setReminders(reminders.filter(x=>x.id!==r.id)); toast('Pengingat dihapus.',{action:{label:'Urungkan',onClick:()=>setReminders(old)}}) }}>Hapus</button>
             </article>
