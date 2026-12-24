@@ -15,6 +15,8 @@ import { SunIcon } from './icons/sun.jsx'
 import { MoonIcon } from './icons/moon.jsx'
 import { ScanTextIcon } from './icons/scan-text.jsx'
 import { MODES, SAMPLES, ECOSYSTEM, ECO_FLOWS } from './data.js'
+import { motion } from 'motion/react'
+import { BorderTrail, AutoReward, itemVariants } from './components.jsx'
 
 /* Tooltip Floating UI: penjelasan tombol tanpa memenuhi layar lansia */
 function Tip({ label, children }) {
@@ -90,9 +92,9 @@ const Icon = ({ name, size = 30 }) => {
 const Logo = () => (
   <span className="logo" aria-label="PlainSight">
     <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
-      <path className="logo-eye" d="M4 24S11 10 24 10s20 14 20 14-7 14-20 14S4 24 4 24z" fill="none" stroke="#007A6E" strokeWidth="3.4" strokeLinecap="round"/>
-      <circle className="logo-sun" cx="24" cy="24" r="7.5" fill="#E8A100"/>
-      <circle className="logo-pupil" cx="24" cy="24" r="3.2" fill="#102A43"/>
+      <path className="logo-eye" d="M4 24S11 10 24 10s20 14 20 14-7 14-20 14S4 24 4 24z" fill="none" stroke="#097163" strokeWidth="3.4" strokeLinecap="round"/>
+      <circle className="logo-sun" cx="24" cy="24" r="7.5" fill="#B48934"/>
+      <circle className="logo-pupil" cx="24" cy="24" r="3.2" fill="#1A3938"/>
     </svg>
     <span>PlainSight</span>
   </span>
@@ -815,12 +817,12 @@ export default function App() {
             <h2>Terhubung dengan</h2>
             <div className="eco-grid">
               {ECOSYSTEM.filter(x => x.id !== sub.id).map((x, i) => (
-                <button key={x.id} className="eco-card" style={{ '--c': x.color, '--i': i }} onClick={() => openRoom(x.id)}>
+                <motion.button key={x.id} className="eco-card" style={{ '--c': x.color, '--i': i }} onClick={() => openRoom(x.id)} variants={itemVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} transition={{ delay: i * 0.06 }}>
                   <span className="eco-ic"><Icon name={x.icon} size={22} /></span>
                   <strong>{x.name}</strong>
                   <span className="eco-desc">{x.desc}</span>
                   <span className="eco-live"><span className="dot" />{ecoLive[x.id]}</span>
-                </button>
+                </motion.button>
               ))}
             </div>
           </section>
@@ -865,7 +867,7 @@ export default function App() {
           )}
           <div id="stage-box" className="stage" {...dz.getRootProps()}>
             <input {...dz.getInputProps()} aria-label="Pilih foto label atau dokumen" />
-            <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
+            <BorderTrail /><span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
             {photo ? <img className="preview" src={photo} alt="Foto yang Anda pilih" />
               : sample ? <div className={`labelcard ${sample.id==='buram'?'blurry':''}`} role="img" aria-label={sample.title}>{sample.label.map((l, i) => <p key={i} className={i === 0 ? 'lab-head' : ''}>{l}</p>)}<span className="demo-tag">Contoh fiktif</span></div>
               : <div className="empty"><span className="empty-icon"><ScanTextIcon size={64} /></span><p>Letakkan foto di sini, atau tekan Scan Sekarang di atas.</p></div>}
@@ -942,7 +944,7 @@ export default function App() {
                   </label>
                 </>)}
                 {autoResult && autoResult.status !== 'undone' && (
-                  <div className="auto-proof">
+                  <div className="auto-proof"><AutoReward />
                     <span className="auto-check" aria-hidden="true"><Icon name="check" size={38} /></span>
                     <div className="grow">
                       <strong>{autoResult.title}</strong>
@@ -1051,7 +1053,7 @@ export default function App() {
             </div>
             <div className="eco-grid">
               {ECOSYSTEM.map((sub, i) => (
-                <article key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }}>
+                <motion.article key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }} variants={itemVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} transition={{ delay: i * 0.06 }}>
                   <span className="eco-ic"><Icon name={sub.icon} size={22} /></span>
                   <strong>{sub.name}</strong>
                   <small className="eco-who">{sub.forWho}</small>
@@ -1064,7 +1066,7 @@ export default function App() {
                   </span>
                   <span className="eco-live"><span className="dot" />{ecoLive[sub.id]}</span>
                   <button className="eco-enter" onClick={() => openRoom(sub.id)}>Masuk Ruang {sub.short}</button>
-                </article>
+                </motion.article>
               ))}
             </div>
             <div className="eco-insights" aria-label="Wawasan gabungan ekosistem">
@@ -1161,7 +1163,7 @@ export default function App() {
               </div>
               <div className="chips" aria-label="Saring kategori">
                 {['Semua',...CATEGORIES.filter(c=>byCat[c])].map(c=>(
-                  <button key={c} className={`chip ${catFilter===c?'on':''}`} style={{'--c':'#A4133C','--soft':'#FDE8EF'}} aria-pressed={catFilter===c} onClick={()=>setCatFilter(c)}>{c}</button>))}
+                  <button key={c} className={`chip ${catFilter===c?'on':''}`} style={{'--c':'#7C4A32','--soft':'#F4ECE4'}} aria-pressed={catFilter===c} onClick={()=>setCatFilter(c)}>{c}</button>))}
               </div>
               <input className="search" type="search" placeholder="Cari toko atau item…" aria-label="Cari catatan pengeluaran" value={expQuery} onChange={e=>setExpQuery(e.target.value)} />
               <p className="note">Menampilkan {shownExpenses.length} dari {expenses.length} catatan, total tampil {rp(shownExpenses.reduce((a,e)=>a+e.total,0))}.</p>
@@ -1231,11 +1233,11 @@ export default function App() {
           <h1>Pengingat dan checklist</h1>
           <button className="search-entry" onClick={() => setPalette(true)}><SearchIcon size={26} /><span><strong>Cari isi semua catatan</strong><small>Pengeluaran, buku utang, jadwal, pengingat, riwayat</small></span></button>
                     <p className="lead">Dibuat otomatis dari dokumen yang selesai di-scan. Tersimpan lokal, tanpa tombol simpan.</p>
-          {!!reminders.filter(r=>!r.done).length && <section className="card result rise" style={{'--c':'#B54708'}}><h2>Perlu perhatian</h2>
+          {!!reminders.filter(r=>!r.done).length && <section className="card result rise" style={{'--c':'#7C4A32'}}><h2>Perlu perhatian</h2>
             <p className="insight reminder-insight">{reminders.filter(r=>!r.done).length} pengingat belum selesai dari semua dokumen Anda.</p>
             {reminders.filter(r=>r.mode==='obat'&&!r.done).length>1 && <p className="priceflag" role="alert">Ada {reminders.filter(r=>r.mode==='obat'&&!r.done).length} pengingat obat aktif. Tanyakan ke apoteker apakah obat-obat ini aman diminum bersamaan — PlainSight tidak menilai interaksi obat.</p>}
             <button className="primary" onClick={()=>speak('Pengingat yang belum selesai: '+reminders.filter(r=>!r.done).map(r=>r.label+'. '+r.detail).join('. '))}><Volume2Icon size={28}/>Dengarkan Semua Pengingat</button></section>}
-          {new Set(reminders.map(r=>r.profile||'Saya')).size > 1 && <div className="chips" aria-label="Saring anggota keluarga">{['Semua','Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={`chip ${profileFilter===pr?'on':''}`} style={{'--c':'#007A6E','--soft':'#E2F4F1'}} aria-pressed={profileFilter===pr} onClick={()=>setProfileFilter(pr)}>{pr}</button>)}</div>}
+          {new Set(reminders.map(r=>r.profile||'Saya')).size > 1 && <div className="chips" aria-label="Saring anggota keluarga">{['Semua','Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={`chip ${profileFilter===pr?'on':''}`} style={{'--c':'#0B6B5E','--soft':'#E2F0EB'}} aria-pressed={profileFilter===pr} onClick={()=>setProfileFilter(pr)}>{pr}</button>)}</div>}
           {reminders.filter(r=>profileFilter==='Semua'||(r.profile||'Saya')===profileFilter).slice().sort((a,b)=>(a.done-b.done)||String(a.due||'9999').localeCompare(String(b.due||'9999'))).map(r => (
             <article id={`reminder-${r.id}`} className={`card row ${highlight?.kind==='reminder'&&highlight.id===r.id?'found':''}`} key={r.id}>
               <span className="modeicon" style={{ '--c': MODES[r.mode].color, '--soft': MODES[r.mode].soft }}><Icon name="clock" /></span>
@@ -1294,7 +1296,7 @@ export default function App() {
             <p className="setting-label">Profil aktif sekarang</p>
             <div className="chips" role="group" aria-label="Profil aktif">
               {['Saya','Ibu','Ayah','Anak'].map(pr => (
-                <button key={pr} className={`chip ${profile === pr ? 'on' : ''}`} style={{ '--c': '#007A6E', '--soft': '#E2F4F1' }} aria-pressed={profile === pr} onClick={() => setProfile(pr)}>{pname(pr)}</button>
+                <button key={pr} className={`chip ${profile === pr ? 'on' : ''}`} style={{ '--c': '#097163', '--soft': '#E3F3F1' }} aria-pressed={profile === pr} onClick={() => setProfile(pr)}>{pname(pr)}</button>
               ))}
             </div>
             <p className="setting-label">Nama panggilan keluarga</p>
@@ -1348,7 +1350,7 @@ export default function App() {
 
           <h2 className="settings-help-title" id="bantuan">Bantuan</h2>
           <p className="lead">Panduan singkat memakai PlainSight, tetap di dalam menu Setting.</p>
-          <section className="card result" style={{'--c':'#007A6E'}} lang="en">
+          <section className="card result" style={{'--c':'#0B6B5E'}} lang="en">
             <h2>PlainSight in English</h2>
             <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, food-stall menus, shop debt ledgers, family schedules, parcel labels, invitations, travel tickets, handwritten shopping lists, and electricity meters — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
           </section>
