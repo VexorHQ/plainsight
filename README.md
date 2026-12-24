@@ -17,7 +17,7 @@ npm run dev
 
 ## Ekosistem PlainSight
 
-Satu aplikasi, lima sub-projek yang saling terhubung dan berbagi data, satu pipeline VisionPsy2 lokal. Sekali scan di Baca, hasilnya mengalir sendiri ke sub-projek lain:
+Satu aplikasi, lima sub-projek yang saling terhubung dan berbagi data, satu pipeline VisionPsy2 lokal. Tiap sub-projek punya ruang sendiri dengan metrik hidup, tugas, data nyata di perangkat, dan diagram aliran masuk/keluar. Hub ekosistem menampilkan peta jaringan, ringkasan, dan feed aliran data terbaru; setiap scan selesai menulis bukti aliran antar sub-projek yang tersimpan lokal dan ikut cadangan JSON. Alur lintas nyata: item nota Dompet mencentang checklist belanja Keluarga yang cocok, piutang Usaha masuk pandangan uang Dompet, harga nota lama jadi estimasi biaya kulakan Usaha, tagihan surat jadi kewajiban Dompet + pengingat Keluarga, label obat jadi pengingat Sehat bertanda anggota Keluarga. Sekali scan di Baca, hasilnya mengalir sendiri ke sub-projek lain:
 
 - **PlainSight Baca** — inti ekosistem, untuk siapa pun: foto dokumen apa pun, dideteksi dan dibacakan otomatis.
 - **PlainSight Dompet** — untuk pengatur uang rumah: nota jadi catatan pengeluaran, anggaran, deteksi harga tidak wajar.
