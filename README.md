@@ -1,0 +1,30 @@
+# PlainSight
+
+Foto label atau dokumen, dengar penjelasan sederhana, lalu bertindak. PlainSight membantu lansia, pengguna low-vision, dan warga yang kesulitan membaca dokumen resmi: obat, label makanan, surat/tagihan, dan dokumen warga dalam satu pipeline.
+
+Dokumen ini sensitif, jadi PlainSight dirancang membaca di perangkat pengguna dengan model vision lokal VisionPsy2, tanpa akun dan tanpa cloud.
+
+## Status
+
+Demo alur publik dengan contoh fiktif berlabel jelas. Pipeline lokal VisionPsy2 ada di `pipeline/README.md` dan disiapkan untuk jendela submit VisionPsy Hackathon 11–17 Januari 2027. Belum ada hasil model nyata yang diklaim di demo ini.
+
+## Jalankan lokal
+
+```bash
+npm install
+npm run dev
+```
+
+## Fitur
+
+- Empat mode satu pipeline: Obat, Makanan, Surat, Dokumen
+- Penjelasan bahasa sederhana teks besar, dibacakan suara perangkat
+- Data penting bisa dikoreksi, koreksi ditandai
+- Peringatan kadaluarsa, alergen, tenggat
+- Aksi nyata: pengingat, checklist, catatan, tersimpan lokal
+- Panel jawaban asli model berdampingan hasil akhir
+- Aksesibilitas: target sentuh besar, kontras kuat, huruf bisa diperbesar, reduced-motion dihormati
+
+## Batas
+
+PlainSight membaca dan menjelaskan tulisan. Ia tidak memberi saran medis dan bisa salah baca; field kritis wajib diperiksa pada kemasan atau surat asli.
