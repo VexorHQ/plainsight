@@ -76,6 +76,7 @@ export default function App() {
   const [expenses, setExpenses] = useState(() => load('ps-expenses', []).map(withCats))
   const [catFilter, setCatFilter] = useState('Semua')
   const [savedAction, setSavedAction] = useState(false)
+  const [budget, setBudget] = useState(() => load('ps-budget', 0))
   const [query, setQuery] = useState('')
   const [editIdx, setEditIdx] = useState(null)
   const [editVal, setEditVal] = useState('')
@@ -85,6 +86,7 @@ export default function App() {
   useEffect(() => save('ps-history', history), [history])
   useEffect(() => save('ps-reminders', reminders), [reminders])
   useEffect(() => save('ps-expenses', expenses), [expenses])
+  useEffect(() => save('ps-budget', budget), [budget])
   useEffect(() => () => { clearInterval(timer.current); speechSynthesis?.cancel() }, [])
 
   const dz = useDropzone({
@@ -196,7 +198,7 @@ export default function App() {
             <input {...dz.getInputProps()} aria-label="Pilih foto label atau dokumen" />
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
             {photo ? <img className="preview" src={photo} alt="Foto yang Anda pilih" />
-              : sample ? <div className="labelcard" role="img" aria-label={sample.title}>{sample.label.map((l, i) => <p key={i} className={i === 0 ? 'lab-head' : ''}>{l}</p>)}<span className="demo-tag">Contoh fiktif</span></div>
+              : sample ? <div className={`labelcard ${sample.id==='buram'?'blurry':''}`} role="img" aria-label={sample.title}>{sample.label.map((l, i) => <p key={i} className={i === 0 ? 'lab-head' : ''}>{l}</p>)}<span className="demo-tag">Contoh fiktif</span></div>
               : <div className="empty"><Icon name="camera" size={64} /><p>Letakkan foto di sini, atau tekan tombol di bawah.</p></div>}
             {stage >= 1 && stage <= 3 && <span className="scanline" aria-hidden="true" />}
           </div>
@@ -293,6 +295,16 @@ export default function App() {
           {!!expenses.length && <>
             <section className="card result rise" style={{ '--c': MODES.struk.color }}>
               <h2>Ringkasan</h2>
+              {(()=>{const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];const days=Object.keys(byDay).length||1;const total=Object.values(byMonth)[0]||0;
+                return <p className="insight">Pengeluaran terbesar: <strong>{top?top[0]:'-'}</strong> {top?rp(top[1]):''}. Rata-rata per hari tercatat {rp(Math.round(Object.values(byDay).reduce((a,b)=>a+b,0)/days))}.</p>})()}
+              <label className="budget">Anggaran belanja sebulan (Rp)
+                <input type="number" inputMode="numeric" min="0" step="50000" value={budget||''} placeholder="mis. 1500000"
+                  onChange={e=>setBudget(Math.max(0,Number(e.target.value)||0))} aria-label="Anggaran belanja sebulan dalam rupiah" />
+              </label>
+              {budget>0&&(()=>{const total=Object.values(byMonth).sort().reverse()[0]||0;const pct=Math.min(100,Math.round(total/budget*100));
+                return <div className="budgetbar" role="img" aria-label={`Terpakai ${pct} persen dari anggaran`}>
+                  <span className="bar-track"><span className={`bar ${pct>=90?'over':''}`} style={{width:pct+'%'}}/></span>
+                  <p className="note">Terpakai {rp(total)} dari {rp(budget)} ({pct}%). {total>budget?'Sudah melewati anggaran.':'Sisa '+rp(budget-total)+'.'}</p></div>})()}
               <h3>Per kategori</h3>
               <div className="chart" role="img" aria-label={'Grafik pengeluaran per kategori: '+Object.entries(byCat).map(([k,v])=>k+' '+rp(v)).join(', ')}>
                 {Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>(
@@ -351,6 +363,7 @@ export default function App() {
             </article>
           ))}
           {!history.length && <p className="lead">Belum ada bacaan. Coba contoh di halaman Baca.</p>}
+          {!!history.length && !history.some(h => h.title.toLowerCase().includes(query.toLowerCase())) && <p className="lead">Tidak ada bacaan yang cocok dengan “{query}”.</p>}
           {!!history.length && <button className="ghost wide" onClick={() => { if (confirm('Hapus semua riwayat?')) setHistory([]) }}>Hapus Semua Riwayat</button>}
         </>}
 

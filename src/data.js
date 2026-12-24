@@ -1,8 +1,8 @@
 export const MODES = {
   obat: { label: 'Obat', color: '#007A6E', soft: '#E2F4F1', icon: 'bottle' },
-  makanan: { label: 'Makanan', color: '#9A6A00', soft: '#FFF3D6', icon: 'pack' },
-  surat: { label: 'Surat', color: '#1479C9', soft: '#E3F0FC', icon: 'mail' },
-  dokumen: { label: 'Dokumen', color: '#7C5CBF', soft: '#EFEAFB', icon: 'folder' },
+  makanan: { label: 'Makanan', color: '#7A5200', soft: '#FFF3D6', icon: 'pack' },
+  surat: { label: 'Surat', color: '#0B5FA5', soft: '#E3F0FC', icon: 'mail' },
+  dokumen: { label: 'Dokumen', color: '#5E3FA3', soft: '#EFEAFB', icon: 'folder' },
   struk: { label: 'Struk', color: '#A4133C', soft: '#FDE8EF', icon: 'receipt' },
   pengumuman: { label: 'Pengumuman', color: '#175CD3', soft: '#EAF1FE', icon: 'mega' },
   menu: { label: 'Menu', color: '#B54708', soft: '#FEF0E2', icon: 'menu' },
