@@ -192,25 +192,50 @@ export default function App() {
   const m = MODES[mode]
   const stages = ['Melihat gambar', 'Membaca tulisan', 'Menyusun penjelasan']
 
+  const pageTitle = { baca:'Baca', pengeluaran:'Catatan Pengeluaran', riwayat:'Riwayat', pengingat:'Pengingat', bantuan:'Bantuan' }[page]
+  const navItems = [['baca','eye','Baca'],['pengeluaran','wallet','Catatan'],['riwayat','list','Riwayat'],['pengingat','bell','Pengingat'],['bantuan','help','Bantuan']]
+  const exportBackup = () => {
+    const data = { app:'PlainSight', exportedAt:new Date().toISOString(), history, reminders, expenses, budget }
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+    a.download='plainsight-cadangan.json'; a.click(); URL.revokeObjectURL(a.href)
+    toast.success('Cadangan data lokal diunduh.')
+  }
   return (
-    <div className={`app ${big ? 'big' : ''}`}><a className="skip" href="#isi">Lewati ke isi</a><div className="sunrays" aria-hidden="true" />
+    <div className={`app ${big ? 'big' : ''}`}><a className="skip" href="#isi">Lewati ke isi</a>
       <Toaster position="top-center" toastOptions={{ style: { fontSize: 19, padding: '16px 20px', borderRadius: 16 } }} />
-      <header className="top">
+      <div className="shell">
+      <aside className="sidebar">
         <Logo />
-        <span className="badge"><span className="dot" />100% di perangkat ini</span>
-        <button className="ghost" aria-pressed={big} onClick={() => setBig(!big)}>Huruf Lebih Besar</button>
+        <p className="side-tag">Foto, dengar,<br />bertindak.</p>
+        <nav className="nav" aria-label="Utama">
+          {navItems.map(([id, ic, lb]) => (
+            <button key={id} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}><Icon name={ic} size={26} /><span>{lb}</span>{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
+          ))}
+        </nav>
+        <div className="sidefoot">
+          <span className="badge"><span className="dot" />100% di perangkat ini</span>
+          <button className="ghost" aria-pressed={big} onClick={() => setBig(!big)}>Huruf Lebih Besar</button>
+          <p className="side-note">Tanpa akun. Tanpa internet.<br />Dokumen Anda tetap di ponsel ini.</p>
+        </div>
+      </aside>
+      <div className="maincol">
+      <header className="appbar">
+        <Logo />
+        <button className="ghost" aria-pressed={big} onClick={() => setBig(!big)}>Huruf Besar</button>
       </header>
-
-      <nav className="nav" aria-label="Utama">
-        {[['baca', 'eye', 'Baca'], ['pengeluaran', 'wallet', 'Catatan'], ['riwayat', 'list', 'Riwayat'], ['pengingat', 'bell', 'Pengingat'], ['bantuan', 'help', 'Bantuan']].map(([id, ic, lb]) => (
-          <button key={id} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}><Icon name={ic} size={26} />{lb}{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
-        ))}
-      </nav>
-
+      <div className="screenhead" aria-hidden="true"><span>{pageTitle}</span><span className="screenhead-dot" /><span>PlainSight</span></div>
       <main id="isi" key={page} className="page">
         {page === 'baca' && <>
-          <h1>Foto label atau dokumen.<br />Kami bacakan dengan jelas.</h1>
-          <p className="lead">Untuk obat, makanan, surat, dokumen warga, struk belanja, pengumuman, dan menu warung. Foto tidak dikirim ke internet.</p>
+          <section className="hero">
+            <div className="hero-sun" aria-hidden="true" />
+            <p className="hero-kicker">Selamat pagi, mau baca apa hari ini?</p>
+            <h1>Foto label atau dokumen.<br />Kami bacakan dengan jelas.</h1>
+            <p className="lead">Obat, makanan, surat, dokumen warga, struk, pengumuman, dan menu warung. Foto tidak dikirim ke internet.</p>
+            <button className="hero-cta" onClick={() => dz.open()}><Icon name="camera" />Foto Label / Dokumen</button>
+            <p className="trust"><Icon name="check" size={24}/> Tanpa akun <span aria-hidden="true">·</span> Tanpa internet <span aria-hidden="true">·</span> Huruf besar dan suara</p>
+          </section>
+          <h2 className="section-title">Mau baca apa?</h2>
           <div className="modegrid" role="group" aria-label="Pilih jenis bacaan">
             {Object.entries(MODES).map(([id,mm])=>(
               <button key={id} className={`modetile ${mode===id?'on':''}`} style={{'--c':mm.color,'--soft':mm.soft}} aria-pressed={mode===id}
@@ -218,8 +243,6 @@ export default function App() {
                 <span className="modeicon"><Icon name={mm.icon} size={34}/></span>{mm.label}
               </button>))}
           </div>
-          <p className="trust"><Icon name="check" size={24}/> Tanpa akun <span aria-hidden="true">·</span> Tanpa internet <span aria-hidden="true">·</span> Huruf besar dan suara</p>
-
           <div id="stage-box" className="stage" {...dz.getRootProps()}>
             <input {...dz.getInputProps()} aria-label="Pilih foto label atau dokumen" />
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
@@ -229,7 +252,7 @@ export default function App() {
             {stage >= 1 && stage <= 3 && <span className="scanline" aria-hidden="true" />}
           </div>
 
-          <button className="primary" onClick={() => dz.open()}><Icon name="camera" />Foto Label / Dokumen</button>
+          <h2 className="section-title small">Atau coba contoh</h2>
           <div className="chips" aria-label="Contoh siap coba">
             {SAMPLES.map(s => <button key={s.id} className={`chip ${sample?.id === s.id ? 'on' : ''}`} style={{ '--c': MODES[s.mode].color, '--soft': MODES[s.mode].soft }} onClick={() => pickSample(s)}><Icon name={MODES[s.mode].icon} size={24} />{s.chip}</button>)}
           </div>
@@ -286,6 +309,7 @@ export default function App() {
                   <Icon name="ear" />{speaking ? 'Berhenti' : 'Dengarkan Penjelasan'}
                   {speaking && <span className="wave" aria-hidden="true"><i /><i /><i /><i /></span>}
                 </button>
+                <button className="ghost wide" onClick={async()=>{try{await navigator.clipboard.writeText(sample.explanation);toast.success('Penjelasan disalin.')}catch{toast.error('Tidak bisa menyalin di perangkat ini.')}}}>Salin Penjelasan</button>
               </section>
 
               <section className="card rise" style={{ animationDelay: '60ms' }}>
@@ -442,6 +466,8 @@ export default function App() {
             <h2>PlainSight in English</h2>
             <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, and food-stall menus — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and turns it into a reminder, checklist, or expense record. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
           </section>
+          <section className="card"><h2>Cadangan data saya</h2><p className="body">Unduh riwayat, pengingat, catatan pengeluaran, dan anggaran sebagai satu berkas JSON. Berkas ini hanya dibuat di perangkat Anda.</p>
+            <button className="primary" onClick={exportBackup}><Icon name="download" />Unduh Cadangan JSON</button></section>
           {[['Cara foto yang baik', 'Pegang ponsel lurus di atas label. Pastikan cahaya cukup, tulisan memenuhi layar, dan tidak miring. Foto buram tetap kami coba baca, bagian yang tidak terbaca akan ditandai, tidak dikarang.'],
             ['Privasi Anda', 'PlainSight dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet. Riwayat dan pengingat tersimpan lokal dan bisa dihapus kapan saja.'],
             ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, serta menu warung beserta harganya dibacakan. Semua lewat satu alur yang sama: foto, dengar penjelasan, lalu bertindak.'],
@@ -454,6 +480,7 @@ export default function App() {
       </main>
 
       <footer><p>PlainSight · dibaca di perangkat ini · contoh pada demo bersifat fiktif</p></footer>
+      </div></div>
 
       <Dialog.Root open={editIdx !== null} onOpenChange={o => !o && setEditIdx(null)}>
         <Dialog.Portal><Dialog.Overlay className="overlay" />
