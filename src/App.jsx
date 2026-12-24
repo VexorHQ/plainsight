@@ -72,9 +72,9 @@ const Icon = ({ name, size = 30 }) => {
 const Logo = () => (
   <span className="logo" aria-label="PlainSight">
     <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M4 24S11 10 24 10s20 14 20 14-7 14-20 14S4 24 4 24z" fill="none" stroke="#007A6E" strokeWidth="3.4" strokeLinecap="round"/>
-      <circle cx="24" cy="24" r="7.5" fill="#E8A100"/>
-      <circle cx="24" cy="24" r="3.2" fill="#102A43"/>
+      <path className="logo-eye" d="M4 24S11 10 24 10s20 14 20 14-7 14-20 14S4 24 4 24z" fill="none" stroke="#007A6E" strokeWidth="3.4" strokeLinecap="round"/>
+      <circle className="logo-sun" cx="24" cy="24" r="7.5" fill="#E8A100"/>
+      <circle className="logo-pupil" cx="24" cy="24" r="3.2" fill="#102A43"/>
     </svg>
     <span>PlainSight</span>
   </span>
@@ -126,6 +126,22 @@ export default function App() {
   const [palette, setPalette] = useState(false)
   const [profile, setProfile] = useState(() => load('ps-profile', 'Saya'))
   const [profileFilter, setProfileFilter] = useState('Semua')
+  const [headScroll, setHeadScroll] = useState({ scrolled: false, pct: 0 })
+  useEffect(() => {
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - innerHeight
+        setHeadScroll({ scrolled: scrollY > 24, pct: max > 0 ? Math.min(100, scrollY / max * 100) : 0 })
+        ticking = false
+      })
+    }
+    onScroll()
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => removeEventListener('scroll', onScroll)
+  }, [page])
   const importRef = useRef(null)
   const timer = useRef(null)
   const autoHandledRef = useRef(0)
@@ -347,16 +363,20 @@ export default function App() {
         </div>
       </aside>
       <div className="maincol">
-      <header className="appbar">
+      <header className={`appbar ${headScroll.scrolled ? 'scrolled' : ''}`}>
         <Logo />
         <div className="appbar-actions">
           <button className="iconbtn" aria-label="Cari cepat" onClick={() => setPalette(true)}><SearchIcon size={26} /></button>
           <Toggle.Root className="ghost togglebig" pressed={big} onPressedChange={setBig}>Huruf Besar</Toggle.Root>
         </div>
+        <span key={page} className="head-flash" aria-hidden="true" />
+        <span className="head-progress" style={{ width: headScroll.pct + '%' }} aria-hidden="true" />
       </header>
-      <div className="topbar">
-        <div><p className="topbar-kicker">PlainSight</p><p className="topbar-title">{pageTitle}</p></div>
+      <div className={`topbar ${headScroll.scrolled ? 'scrolled' : ''}`}>
+        <div><p className="topbar-kicker"><span className="head-dot" aria-hidden="true" />PlainSight</p><p className="topbar-title"><span key={page} className="title-swap">{pageTitle}</span></p></div>
         <button className="searchbtn" onClick={() => setPalette(true)}><SearchIcon size={24} />Cari contoh atau layar<span>⌘K</span></button>
+        <span key={page} className="head-flash" aria-hidden="true" />
+        <span className="head-progress" style={{ width: headScroll.pct + '%' }} aria-hidden="true" />
       </div>
       <main id="isi" key={page} className="page">
         {page === 'baca' && <>

@@ -968,3 +968,64 @@ footer{font-size:15px}
     box-shadow:0 12px 28px rgba(0,158,138,.45)}
   main{padding-top:10px}
 }
+
+/* Ronde 14: headbar hidup — masuk, scroll, ikon, judul berganti, glass berubah.
+   Tujuan: state indication + feedback. Transform/opacity, kurva spring token lama. */
+.appbar,.topbar{position:relative;overflow:hidden;isolation:isolate;
+  animation:headin .7s var(--spring) backwards;
+  transition:transform .35s var(--spring),box-shadow .35s ease,background .35s ease,border-color .35s ease}
+.topbar{position:sticky}
+.appbar>*:not(.head-flash):not(.head-progress),.topbar>*:not(.head-flash):not(.head-progress){position:relative;z-index:2}
+.appbar::before,.topbar::before{content:"";position:absolute;inset:-60% -20%;z-index:0;pointer-events:none;
+  background:radial-gradient(38% 60% at 18% 30%,rgba(0,217,181,.34),transparent 70%),
+             radial-gradient(30% 55% at 82% 20%,rgba(255,197,61,.36),transparent 70%),
+             radial-gradient(26% 50% at 60% 90%,rgba(124,92,255,.20),transparent 70%);
+  animation:headaurora 7s ease-in-out infinite alternate}
+.appbar::after,.topbar::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.55) 50%,transparent 68%);
+  transform:translateX(-120%);animation:headshine 4.6s ease-in-out infinite}
+@keyframes headin{0%{opacity:0;transform:translateY(-22px) scale(.965)}60%{opacity:1;transform:translateY(3px) scale(1.008)}100%{opacity:1;transform:none}}
+@keyframes headaurora{0%{transform:translate3d(-3%,-2%,0) scale(1)}50%{transform:translate3d(3%,3%,0) scale(1.12)}100%{transform:translate3d(-1%,4%,0) scale(1.05) rotate(2deg)}}
+@keyframes headshine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+/* Scroll: glass memadat, headbar menyusut halus, bayangan menguat */
+.appbar.scrolled,.topbar.scrolled{transform:scale(.985) translateY(2px);
+  background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(224,248,240,.90));
+  border-color:rgba(0,180,150,.45);
+  box-shadow:0 8px 18px rgba(7,24,43,.10),0 34px 64px rgba(7,24,43,.22),0 0 0 1px rgba(0,217,181,.25),inset 0 1px 0 #fff}
+.head-progress{position:absolute;left:0;bottom:0;height:4px;z-index:3;border-radius:0 99px 99px 0;
+  background:linear-gradient(90deg,#00D9B5,#FFC53D,#7C5CFF);transition:width .12s linear}
+.head-flash{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(60% 120% at 20% 0%,rgba(0,217,181,.45),transparent 70%);
+  animation:headflash .65s ease-out both}
+@keyframes headflash{0%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1)}}
+/* Judul layar berganti */
+.title-swap{display:inline-block;animation:titlein .5s var(--spring) both}
+@keyframes titlein{0%{opacity:0;transform:translateY(16px) scale(.96);filter:blur(5px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+.topbar-kicker{display:flex;align-items:center;gap:8px}
+.head-dot{width:9px;height:9px;border-radius:50%;background:#00B894;flex:none;
+  box-shadow:0 0 0 0 rgba(0,217,181,.55);animation:headdot 1.8s ease-out infinite}
+@keyframes headdot{0%{box-shadow:0 0 0 0 rgba(0,217,181,.55)}70%{box-shadow:0 0 0 9px rgba(0,217,181,0)}100%{box-shadow:0 0 0 0 rgba(0,217,181,0)}}
+/* Logo hidup: mata berkedip, matahari berdenyut, pupil melirik */
+.logo svg{overflow:visible}
+.logo-eye{transform-origin:24px 24px;animation:logoblink 5.2s ease-in-out infinite}
+.logo-sun{transform-origin:24px 24px;animation:logosun 2.6s ease-in-out infinite}
+.logo-pupil{animation:logolook 6s ease-in-out infinite}
+@keyframes logoblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+@keyframes logosun{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@keyframes logolook{0%,100%{transform:translateX(0)}25%{transform:translateX(1.6px)}55%{transform:translateX(-1.6px)}80%{transform:translateY(.8px)}}
+/* Ikon dan tombol headbar */
+.appbar .iconbtn,.topbar .searchbtn,.appbar .togglebig{transition:transform .22s var(--spring),box-shadow .22s ease,background .22s ease}
+.appbar .iconbtn:active,.topbar .searchbtn:active,.appbar .togglebig:active{transform:scale(.93)}
+.appbar .togglebig[data-state="on"]{animation:navpop .45s var(--spring) both}
+@media(hover:hover) and (pointer:fine){
+  .appbar .iconbtn:hover,.topbar .searchbtn:hover{transform:translateY(-2px) scale(1.04)}
+  .appbar .iconbtn:hover svg,.topbar .searchbtn:hover svg{animation:headicon .5s var(--spring) both}
+}
+@keyframes headicon{0%{transform:rotate(0) scale(1)}45%{transform:rotate(-14deg) scale(1.22)}100%{transform:rotate(0) scale(1.1)}}
+@media(prefers-reduced-motion:reduce){
+  .appbar,.topbar,.appbar::before,.topbar::before,.appbar::after,.topbar::after,
+  .head-flash,.title-swap,.head-dot,.logo-eye,.logo-sun,.logo-pupil{animation:none!important}
+  .appbar.scrolled,.topbar.scrolled{transform:none}
+}
+.appbar{position:sticky;top:10px;z-index:40}
+.topbar{top:14px;z-index:20}
