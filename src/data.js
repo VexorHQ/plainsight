@@ -6,6 +6,8 @@ export const MODES = {
   struk: { label: 'Struk', color: '#A4133C', soft: '#FDE8EF', icon: 'receipt' },
   pengumuman: { label: 'Pengumuman', color: '#175CD3', soft: '#EAF1FE', icon: 'mega' },
   menu: { label: 'Menu', color: '#B54708', soft: '#FEF0E2', icon: 'menu' },
+  utang: { label: 'Buku Utang', color: '#7A3E00', soft: '#FFF1DE', icon: 'list' },
+  jadwal: { label: 'Jadwal', color: '#0E7490', soft: '#E0F5FA', icon: 'clock' },
 }
 
 export const SAMPLES = [
@@ -118,5 +120,35 @@ export const SAMPLES = [
     warning: 'Harga bisa berubah dan menu bisa habis. Tanyakan ke penjual sebelum memesan, terutama soal alergi makanan.',
     action: { kind: 'note', label: 'Menu dan harga', detail: 'Warung Makan Sederhana Contoh · buka 07.00–21.00' },
     raw: '{"mode":"menu","warung":"Warung Makan Sederhana Contoh","item":[{"nama":"Nasi ayam goreng","harga":18000},{"nama":"Nasi telur dadar","harga":12000},{"nama":"Sayur lodeh","harga":8000},{"nama":"Es teh manis","harga":5000},{"nama":"Kopi tubruk","harga":7000}],"jam_buka":"07.00-21.00"}',
+  },
+  {
+    id: 'utang', confidence: 91, mode: 'utang', chip: 'Contoh Buku Utang',
+    title: 'Buku utang warung — data contoh fiktif',
+    label: ['BUKU UTANG WARUNG CONTOH', 'Bu Rina — beras 5 kg — Rp72.500 — 20 Des', 'Pak Dedi — minyak 1 L — Rp18.000 — 21 Des', 'Bu Rina bayar — Rp50.000 — 23 Des', 'Sisa Bu Rina: Rp22.500'],
+    explanation: 'Ini buku utang warung contoh. Bu Rina berutang beras tujuh puluh dua ribu lima ratus rupiah, sudah membayar lima puluh ribu, jadi sisanya dua puluh dua ribu lima ratus rupiah. Pak Dedi berutang minyak delapan belas ribu rupiah. Total piutang yang belum dibayar empat puluh ribu lima ratus rupiah.',
+    fields: [
+      { k: 'Sisa utang Bu Rina', v: 'Rp22.500', amount: 22500 },
+      { k: 'Utang Pak Dedi', v: 'Rp18.000', amount: 18000 },
+      { k: 'Total belum dibayar', v: 'Rp40.500', amount: 40500 },
+      { k: 'Terakhir bayar', v: 'Bu Rina, 23 Desember 2026' },
+    ],
+    warning: 'Periksa buku asli sebelum menagih. PlainSight membantu pedagang warung mengingat piutang tanpa menulis ulang.',
+    action: { kind: 'reminder', label: 'Piutang belum dibayar', detail: 'Bu Rina Rp22.500 · Pak Dedi Rp18.000 · total Rp40.500' },
+    raw: '{"mode":"utang","piutang":[{"nama":"Bu Rina","sisa":22500},{"nama":"Pak Dedi","sisa":18000}],"total_belum_dibayar":40500}',
+  },
+  {
+    id: 'jadwal', confidence: 94, mode: 'jadwal', chip: 'Contoh Jadwal',
+    title: 'Jadwal kontrol dan pelajaran — data contoh fiktif',
+    label: ['JADWAL KELUARGA CONTOH', 'Senin — kontrol puskesmas — 09.00', 'Rabu — les mengaji anak — 16.00', 'Jumat — arisan RT — 19.30', 'Bawa kartu berobat hari Senin'],
+    explanation: 'Ini jadwal keluarga contoh. Senin ada kontrol puskesmas pukul sembilan pagi, jangan lupa kartu berobat. Rabu les mengaji anak pukul empat sore. Jumat arisan RT pukul setengah delapan malam.',
+    fields: [
+      { k: 'Senin', v: 'Kontrol puskesmas · 09.00' },
+      { k: 'Rabu', v: 'Les mengaji anak · 16.00' },
+      { k: 'Jumat', v: 'Arisan RT · 19.30' },
+      { k: 'Yang dibawa', v: 'Kartu berobat hari Senin' },
+    ],
+    warning: 'Jadwal bisa berubah. Periksa papan atau catatan asli bila ragu.',
+    action: { kind: 'reminder', label: 'Jadwal keluarga', detail: 'Senin kontrol 09.00 · Rabu les 16.00 · Jumat arisan 19.30' },
+    raw: '{"mode":"jadwal","acara":[{"hari":"Senin","nama":"Kontrol puskesmas","pukul":"09.00"},{"hari":"Rabu","nama":"Les mengaji anak","pukul":"16.00"},{"hari":"Jumat","nama":"Arisan RT","pukul":"19.30"}]}',
   },
 ]

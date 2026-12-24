@@ -364,7 +364,7 @@ export default function App() {
             <div className="hero-sun" aria-hidden="true" />
             <p className="hero-kicker">{greetIcon==='sun'?<SunIcon size={26}/>:<MoonIcon size={26}/>} {greetText}, mau baca apa hari ini?</p>
             <h1>Foto. Dengar.<br />Beres.</h1>
-            <p className="lead">Scan label, nota, surat, atau dokumen. PlainSight mendeteksi, membacakan, dan mencatat tindak lanjutnya sendiri.</p>
+            <p className="lead">Scan label, nota, surat, buku utang, atau jadwal. PlainSight mendeteksi, membacakan, dan mencatat tindak lanjutnya sendiri.</p>
             <button className="hero-cta" onClick={() => dz.open()}><CameraIcon size={34} />Scan Sekarang</button>
             <div className="profiles" role="group" aria-label="Untuk siapa bacaan ini">
               <span>Untuk:</span>{['Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={profile===pr?'on':''} aria-pressed={profile===pr} onClick={()=>setProfile(pr)}>{pr}</button>)}
@@ -380,7 +380,12 @@ export default function App() {
             <section className="glance rise" aria-label="Ringkasan otomatis">
               <div><strong>{rp(expenses.reduce((a,e)=>a+e.total,0))}</strong><span>total pengeluaran tercatat otomatis</span></div>
               <div><strong>{reminders.filter(r=>!r.done).length}</strong><span>pengingat belum selesai</span></div>
-              <button className="fix" onClick={() => speak(`Total pengeluaran tercatat ${expenses.reduce((a,e)=>a+e.total,0)} rupiah. Ada ${reminders.filter(r=>!r.done).length} pengingat belum selesai.`)}><Volume2Icon size={26} />Dengarkan Ringkasan</button>
+              <button className="fix" onClick={() => {
+                const today = new Date().toISOString().slice(0,10)
+                const due = reminders.filter(r=>!r.done && r.due && r.due <= today)
+                const spent = expenses.filter(e=>e.date===today).reduce((a,e)=>a+e.total,0)
+                speak(`Hari ini. ${due.length ? due.length+' pengingat jatuh tempo atau lewat: '+due.map(r=>r.label).join(', ')+'.' : 'Tidak ada pengingat jatuh tempo hari ini.'} Pengeluaran tercatat hari ini ${spent} rupiah. Total semua pengeluaran ${expenses.reduce((a,e)=>a+e.total,0)} rupiah, dan ada ${reminders.filter(r=>!r.done).length} pengingat belum selesai.`)
+              }}><Volume2Icon size={26} />Dengarkan Hari Ini</button>
             </section>
           )}
           <div id="stage-box" className="stage" {...dz.getRootProps()}>
@@ -388,7 +393,7 @@ export default function App() {
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
             {photo ? <img className="preview" src={photo} alt="Foto yang Anda pilih" />
               : sample ? <div className={`labelcard ${sample.id==='buram'?'blurry':''}`} role="img" aria-label={sample.title}>{sample.label.map((l, i) => <p key={i} className={i === 0 ? 'lab-head' : ''}>{l}</p>)}<span className="demo-tag">Contoh fiktif</span></div>
-              : <div className="empty"><span className="empty-icon"><ScanTextIcon size={64} /></span><p>Letakkan foto di sini, atau tekan tombol di bawah.</p></div>}
+              : <div className="empty"><span className="empty-icon"><ScanTextIcon size={64} /></span><p>Letakkan foto di sini, atau tekan Scan Sekarang di atas.</p></div>}
             {stage >= 1 && stage <= 3 && <span className="scanline" aria-hidden="true" />}
           </div>
 
@@ -666,7 +671,7 @@ export default function App() {
           <h1>Bantuan</h1>
           <section className="card result" style={{'--c':'#007A6E'}} lang="en">
             <h2>PlainSight in English</h2>
-            <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, and food-stall menus — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
+            <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, food-stall menus, shop debt ledgers, and family schedules — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
           </section>
           <section className="card"><h2>Pengaturan kemudahan</h2>
             <label className="confirm"><input type="checkbox" checked={autoSpeak} onChange={e=>setAutoSpeak(e.target.checked)} />Bacakan penjelasan otomatis begitu scan selesai</label>
@@ -680,7 +685,7 @@ export default function App() {
             <p className="note">Pemulihan mengganti data lokal saat ini dan bisa diurungkan dari pemberitahuan sesudahnya. Berkas tidak diunggah ke mana pun.</p></section>
           {[['Cara foto yang baik', 'Pegang ponsel lurus di atas label. Pastikan cahaya cukup, tulisan memenuhi layar, dan tidak miring. Foto buram tetap kami coba baca, bagian yang tidak terbaca akan ditandai, tidak dikarang.'],
             ['Privasi Anda', 'PlainSight dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet. Riwayat dan pengingat tersimpan lokal dan bisa dihapus kapan saja.'],
-            ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, serta menu warung beserta harganya dibacakan. Semua lewat satu alur yang sama: foto, dengar penjelasan, dan tindak lanjutnya tercatat otomatis. Nota masuk catatan pengeluaran, tenggat dan acara jadi pengingat, dokumen jadi checklist, dan semua bacaan masuk riwayat.'],
+            ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, menu warung beserta harganya dibacakan, dan buku utang warung menjadi pengingat piutang untuk pedagang. Semua lewat satu alur yang sama: foto, dengar penjelasan, dan tindak lanjutnya tercatat otomatis. Nota masuk catatan pengeluaran, tenggat dan acara jadi pengingat, dokumen jadi checklist, dan semua bacaan masuk riwayat.'],
             ['Batas PlainSight', 'PlainSight membaca dan menjelaskan tulisan. Ia tidak memberi saran medis, tidak membayar tagihan, dan bisa salah baca. Selalu periksa kemasan, surat, struk, atau papan pengumuman asli untuk hal penting.'],
             ['Status demo', 'Halaman publik ini demo alur dengan contoh fiktif. Pipeline model lokal VisionPsy2 ada di repo dan disiapkan untuk jendela submit VisionPsy 11–17 Januari 2027.']].map(([t, b]) => (
             <section className="card" key={t}><h2>{t}</h2><p className="body">{b}</p>

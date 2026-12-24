@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap');
 /* PlainSight — Siang Jernih, app shell. Token dulu, baru komponen. */
 :root{
   --ink:#0E2A3F; --ink-2:#33566E; --ink-3:#5B7A90;
@@ -755,4 +755,216 @@ h1{letter-spacing:-.04em} h2{letter-spacing:-.03em} h3{letter-spacing:-.025em}
     padding:8px 2px;font-size:14px;line-height:1.1;letter-spacing:-.01em;text-align:center}
   .nav button svg{flex:none}
   .navbadge{position:absolute;top:4px;right:6px;margin:0;min-width:26px;height:26px;font-size:14px}
+}
+
+/* ===== Ronde 13: perbaikan bug visual + sistem tipografi 4 font =====
+   Display: Sora (headline, logo, angka besar)
+   UI: Plus Jakarta Sans (navigasi, tombol, label)
+   Bacaan lansia: Atkinson Hyperlegible (penjelasan, isi, hasil)
+   Angka: JetBrains Mono tabular (rupiah, grafik, badge) */
+:root{
+  --font-display:'Sora','Plus Jakarta Sans',system-ui,sans-serif;
+  --font-ui:'Plus Jakarta Sans',system-ui,sans-serif;
+  --font-read:'Atkinson Hyperlegible',system-ui,sans-serif;
+  --font-num:'JetBrains Mono',ui-monospace,monospace;
+}
+body{font-family:var(--font-read)}
+.hero h1,h1,.logo,.topbar-title,.expense-hero strong,.glance strong,.drawer-title{font-family:var(--font-display)}
+.nav button,.chip,.primary,.hero-cta,.ghost,.fix,.searchbtn,.profiles button,.modebtn,.modeopt,
+.section-title,h2,h3,.topbar-kicker,.hero-kicker,.autoflow strong,.analytics summary,
+.manual-fallback summary,.palette [cmdk-item],.source-badge,.due-badge{font-family:var(--font-ui)}
+.explain,.body,.lead,.note,.field .fk,.labelcard p,.warnbox p,.auto-proof p{font-family:var(--font-read)}
+.fv,.glance strong,.expense-hero strong,.bar-row strong,.navbadge,.autoflow span,
+.detect-banner,.quality small,.budgetbar .note{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.hero h1{letter-spacing:-.03em}
+.explain{letter-spacing:.002em}
+
+/* Bug utama Junes: garis kuning di celah langkah 1-2-3 DIHAPUS.
+   Nomor langkah sudah menunjukkan urutan; garis yang menimpa celah
+   antar kartu tidak logis dan terlihat seperti cacat. */
+.autoflow li:not(:last-child)::after{content:none!important;display:none!important}
+
+/* Profil keluarga tidak boleh terpotong di tepi hero (mobile) */
+.profiles{flex-wrap:wrap;overflow:visible}
+.profiles button{flex:0 1 auto}
+
+/* Target sentuh: toast, checkbox, ringkasan kategori */
+[data-sonner-toast] button{min-height:48px!important;padding:10px 20px!important;font-size:18px!important;font-weight:800}
+.confirm input,.checklist input{width:44px;height:44px}
+.catfix summary{min-height:56px}
+.raw summary{min-height:56px;display:flex;align-items:center}
+
+/* Label grafik tidak terpotong */
+.bar-label{overflow-wrap:break-word;hyphens:auto;line-height:1.25}
+.bar-row{grid-template-columns:minmax(120px,190px) minmax(0,1fr) auto}
+.bar-row strong{white-space:nowrap}
+
+/* App bar mobile: tombol huruf tidak membungkus dua baris */
+.appbar .togglebig{white-space:nowrap}
+.appbar .logo{white-space:nowrap}
+
+@media(max-width:720px){
+  /* Hero lebih ringkas: profil terlihat, tidak tertutup tab bar */
+  .hero{padding:30px 22px 26px}
+  .hero h1{font-size:50px}
+  .hero .lead{font-size:20px;margin-bottom:20px}
+  .hero-cta{min-height:78px;font-size:26px}
+  .profiles{gap:8px;margin-top:16px}
+  .profiles button{min-height:50px;padding:8px 18px;font-size:17px}
+  .trust{font-size:16px;margin-top:14px}
+  .appbar .logo{font-size:24px}
+  .appbar .ghost{font-size:16px;padding:10px 14px}
+  .bar-row{grid-template-columns:96px minmax(0,1fr);gap:6px 10px}
+  .bar-label{font-size:18px}
+  .bar-row strong{grid-column:2;font-size:19px}
+  .autoflow{gap:10px}
+  .chips.examples .chip{min-height:96px}
+}
+@media(max-width:400px){
+  .hero h1{font-size:46px}
+  .appbar .logo svg{width:34px;height:34px}
+  .iconbtn{width:50px;height:50px}
+}
+
+/* ===== Ronde 13b: skala normal aplikasi modern =====
+   Default teks ukuran normal; fitur Huruf Besar menaikkan bila dibutuhkan.
+   Target sentuh tetap >=48px, hasil bacaan tetap besar di mode Huruf Besar. */
+body{font-size:17px}
+.app{font-size:17px}
+.app.big{font-size:21px}
+main{max-width:860px;padding:18px 20px 32px}
+h1{font-size:clamp(30px,4vw,40px);margin:14px 0 8px}
+h2{font-size:23px;margin-bottom:10px}
+h3{font-size:20px;margin:20px 0 8px}
+.lead{font-size:18px;margin-bottom:20px}
+.body{font-size:18px}
+.note{font-size:16px}
+.section-title{font-size:25px;margin:28px 0 14px}
+.section-title.small{font-size:21px;margin-top:24px}
+.logo{font-size:29px}
+.side-tag{font-size:19px;margin-bottom:22px}
+.nav button{min-height:62px;font-size:19px;border-radius:20px}
+.topbar{padding:12px 16px;border-radius:24px}
+.topbar-title{font-size:29px}
+.searchbtn{min-height:52px;font-size:16px}
+.hero{padding:38px 40px 32px;border-radius:42px}
+.hero h1{font-size:clamp(48px,6vw,68px)}
+.hero .lead{font-size:20px}
+.hero-kicker{font-size:16px}
+.hero-cta{min-height:72px;font-size:24px;border-radius:26px}
+.profiles button{min-height:48px;font-size:16px;padding:8px 18px}
+.trust{font-size:15px}
+.autoflow li{padding:18px 12px;border-radius:26px}
+.autoflow span{width:46px;height:46px;font-size:21px}
+.autoflow strong{font-size:19px}
+.autoflow small{font-size:14px}
+.glance{padding:20px;border-radius:28px}
+.glance strong{font-size:29px}
+.glance span{font-size:16px}
+.stage{min-height:220px;border-radius:36px}
+.empty p{font-size:19px}
+.labelcard p{font-size:18px}
+.labelcard .lab-head{font-size:23px}
+.chips.examples .chip{min-height:92px;font-size:18px;border-radius:26px}
+.card{padding:26px;border-radius:32px;margin-top:18px}
+.explain{font-size:25px;line-height:1.5}
+.app.big .explain{font-size:32px}
+.app.big .body,.app.big .lead{font-size:21px}
+.primary{min-height:66px;font-size:21px;border-radius:24px;margin-top:14px}
+.ghost,.fix{min-height:54px;font-size:17px;border-radius:20px}
+.fv{font-size:23px}
+.app.big .fv{font-size:29px}
+.fk{font-size:17px}
+.field{padding:14px 0}
+.warnbox{font-size:19px;padding:22px;border-radius:26px;margin-top:18px}
+.confirm{font-size:19px;padding:18px}
+.auto-proof strong{font-size:23px}
+.auto-proof p{font-size:19px}
+.auto-proof small{font-size:16px}
+.auto-check{width:62px;height:62px;border-radius:24px}
+.row strong{font-size:20px}
+.search{font-size:19px;min-height:60px}
+.expense-hero{padding:28px;border-radius:36px}
+.expense-hero strong{font-size:clamp(34px,4.6vw,48px)}
+.analytics summary{font-size:21px;min-height:60px}
+.manual-fallback summary{font-size:19px}
+.insight{font-size:19px;padding:18px 20px}
+.bar-row{font-size:17px}
+.modebtn{font-size:22px;min-height:66px}
+.modeopt{font-size:22px;min-height:70px}
+.drawer-title{font-size:27px}
+.fab{width:72px;height:72px;border-radius:26px}
+footer{font-size:15px}
+@media(max-width:720px){
+  main{padding:14px 14px 112px}
+  .appbar{padding:12px 16px 8px}
+  .appbar .logo{font-size:23px}
+  .appbar .logo svg{width:34px;height:34px}
+  .iconbtn{width:48px;height:48px;border-radius:15px}
+  .appbar .ghost{min-height:48px;font-size:15px;padding:8px 13px}
+  .hero{padding:28px 22px 24px;border-radius:36px}
+  .hero h1{font-size:42px}
+  .hero .lead{font-size:18px;margin-bottom:18px}
+  .hero-kicker{font-size:15px;padding:8px 16px 8px 12px}
+  .hero-cta{min-height:66px;font-size:22px;border-radius:22px}
+  .profiles{margin-top:14px;gap:8px}
+  .profiles button{min-height:46px;font-size:15px;padding:7px 16px}
+  .trust{font-size:14px;margin-top:12px}
+  .autoflow{gap:8px;margin-top:16px}
+  .autoflow li{padding:14px 6px;border-radius:22px}
+  .autoflow span{width:42px;height:42px;font-size:19px;margin-bottom:6px}
+  .autoflow strong{font-size:17px}
+  .autoflow small{font-size:13px}
+  .glance{padding:18px}
+  .glance strong{font-size:25px}
+  .stage{min-height:190px;padding:22px 16px;border-radius:32px}
+  .chips.examples{gap:10px}
+  .chips.examples .chip{min-height:84px;font-size:16px;border-radius:24px}
+  .card{padding:22px 20px;border-radius:28px}
+  .explain{font-size:23px}
+  .app.big .explain{font-size:29px}
+  .primary{min-height:62px;font-size:20px}
+  .nav{padding:8px;border-radius:32px;left:10px;right:10px}
+  .nav button{min-height:60px;font-size:13px;border-radius:24px}
+  .fab{width:66px;height:66px;bottom:calc(104px + env(safe-area-inset-bottom))}
+  h1{font-size:30px}
+  .lead{font-size:17px}
+}
+
+/* Animasi navbar selalu jalan: animasi keyframe terpicu tiap kelas .on berpindah,
+   bukan hanya transition yang bisa tertelan re-render ikon animasi. */
+.nav button{position:relative;isolation:isolate}
+.nav button.on{animation:navpop .45s var(--spring) both}
+.nav button.on svg,.nav button.on>div{animation:navicon .5s var(--spring) both}
+@keyframes navpop{0%{transform:scale(.94)}55%{transform:scale(1.045)}100%{transform:scale(1)}}
+@keyframes navicon{0%{transform:translateY(2px) scale(.85)}55%{transform:translateY(-4px) scale(1.18)}100%{transform:translateY(-2px) scale(1.1)}}
+.nav button:not(.on) svg,.nav button:not(.on)>div{transform:none}
+@media(max-width:720px){.nav button.on{animation:navpop .45s var(--spring) both}}
+@media(prefers-reduced-motion:reduce){.nav button.on,.nav button.on svg,.nav button.on>div{animation:none!important}}
+
+/* Headbar super modern berkedalaman, proporsional */
+.trust{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.trust svg{flex:none}
+.topbar{border-radius:26px;padding:12px 14px 12px 22px;
+  background:linear-gradient(150deg,rgba(255,255,255,.88),rgba(240,250,247,.72));
+  box-shadow:0 4px 12px rgba(7,24,43,.07),0 22px 48px rgba(7,24,43,.13),inset 0 1px 0 #fff}
+.topbar-kicker{font-family:var(--font-ui);font-size:12px;letter-spacing:.2em;color:var(--teal)}
+.topbar-title{font-family:var(--font-display);font-size:28px}
+.searchbtn{border-radius:18px;background:linear-gradient(180deg,#fff,#F2FAF7);font-family:var(--font-ui)}
+.searchbtn span{font-family:var(--font-num);font-size:13px}
+@media(max-width:720px){
+  .appbar{position:sticky;top:10px;z-index:40;margin:10px 12px 4px;padding:10px 12px 10px 16px;
+    border-radius:26px;border:1px solid rgba(255,255,255,.9);
+    background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(238,250,246,.78));
+    backdrop-filter:blur(22px) saturate(1.7);
+    box-shadow:0 4px 12px rgba(7,24,43,.07),0 24px 52px rgba(7,24,43,.16),inset 0 1px 0 #fff}
+  .appbar .logo{font-family:var(--font-display);font-size:22px;letter-spacing:-.03em}
+  .appbar-actions{gap:8px}
+  .iconbtn{width:46px;height:46px;border-radius:16px;border:1px solid rgba(10,50,80,.12);
+    background:linear-gradient(180deg,#fff,#EFF9F5);box-shadow:0 6px 16px rgba(7,24,43,.10),inset 0 1px 0 #fff}
+  .appbar .ghost{min-height:46px;border-radius:16px;border:1px solid rgba(10,50,80,.12);
+    background:linear-gradient(180deg,#fff,#EFF9F5);font-family:var(--font-ui);font-weight:800}
+  .appbar .ghost.togglebig[data-state="on"]{background:linear-gradient(145deg,#00D9B5,#006B5E);color:#fff;border-color:transparent;
+    box-shadow:0 12px 28px rgba(0,158,138,.45)}
+  main{padding-top:10px}
 }
