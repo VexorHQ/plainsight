@@ -24,6 +24,11 @@ const Icon = ({ name, size = 30 }) => {
     warn: <><path d="M12 3L2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r="0.5" fill="currentColor"/></>,
     pencil: <><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></>,
     eye: <><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></>,
+    receipt: <><path d="M6 3h12v18l-2-1.6L14 21l-2-1.6L10 21l-2-1.6L6 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></>,
+    mega: <><path d="M4 10v5l3 .5V9.5z"/><path d="M7 9.5L19 4v16l-12-4.5"/><path d="M9.5 16.5V20a1.5 1.5 0 0 0 3 0v-2.6"/></>,
+    menu: <><path d="M6 3v7a2 2 0 0 0 2 2v9M6 3v4M10 3v4a2 2 0 0 1-2 2"/><path d="M18 3c-1.8 1.6-2.6 4-2.6 6.4 0 1.9 1 3.1 2.6 3.1V21"/></>,
+    wallet: <><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7l14-2.5A2 2 0 0 1 20 6.5V7"/><circle cx="16.5" cy="13" r="1.3" fill="currentColor"/></>,
+    download: <><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5"/><path d="M4 20h16"/></>,
   }
   return <svg {...p}>{paths[name]}</svg>
 }
@@ -55,6 +60,7 @@ export default function App() {
   const [speaking, setSpeaking] = useState(false)
   const [history, setHistory] = useState(() => load('ps-history', []))
   const [reminders, setReminders] = useState(() => load('ps-reminders', []))
+  const [expenses, setExpenses] = useState(() => load('ps-expenses', []))
   const [query, setQuery] = useState('')
   const [editIdx, setEditIdx] = useState(null)
   const [editVal, setEditVal] = useState('')
@@ -63,6 +69,7 @@ export default function App() {
   useEffect(() => save('ps-big', big), [big])
   useEffect(() => save('ps-history', history), [history])
   useEffect(() => save('ps-reminders', reminders), [reminders])
+  useEffect(() => save('ps-expenses', expenses), [expenses])
   useEffect(() => () => { clearInterval(timer.current); speechSynthesis?.cancel() }, [])
 
   const dz = useDropzone({
@@ -108,8 +115,28 @@ export default function App() {
   const doAction = () => {
     if (!sample) return
     if (sample.mode === 'obat' && !confirmDose) { toast.error('Centang konfirmasi dosis dulu.'); return }
+    if (sample.action.kind === 'expense' && sample.expense) {
+      setExpenses(x => [{ id: Date.now(), ...sample.expense }, ...x])
+      toast.success('Nota tersimpan di catatan Pengeluaran, hanya di perangkat ini.')
+      return
+    }
     setReminders(r => [{ id: Date.now(), label: sample.action.label, detail: sample.action.detail, mode: sample.mode, done: false }, ...r])
     toast.success('Tersimpan di Pengingat, hanya di perangkat ini.')
+  }
+
+  const rp = n => 'Rp' + n.toLocaleString('id-ID')
+  const fmtDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const byDay = expenses.reduce((a, e) => { a[e.date] = (a[e.date] || 0) + e.total; return a }, {})
+  const byMonth = expenses.reduce((a, e) => { const k = e.date.slice(0, 7); a[k] = (a[k] || 0) + e.total; return a }, {})
+  const monthName = k => new Date(k + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+  const exportCsv = () => {
+    const rows = [['tanggal', 'toko', 'item', 'harga_item', 'total_nota']]
+    expenses.forEach(e => e.items.forEach(it => rows.push([e.date, e.store, it.name, it.price, e.total])))
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }))
+    a.download = 'plainsight-pengeluaran.csv'; a.click(); URL.revokeObjectURL(a.href)
+    toast.success('CSV pengeluaran diunduh.')
   }
 
   const m = MODES[mode]
@@ -125,7 +152,7 @@ export default function App() {
       </header>
 
       <nav className="nav" aria-label="Utama">
-        {[['baca', 'eye', 'Baca'], ['riwayat', 'list', 'Riwayat'], ['pengingat', 'bell', 'Pengingat'], ['bantuan', 'help', 'Bantuan']].map(([id, ic, lb]) => (
+        {[['baca', 'eye', 'Baca'], ['pengeluaran', 'wallet', 'Catatan'], ['riwayat', 'list', 'Riwayat'], ['pengingat', 'bell', 'Pengingat'], ['bantuan', 'help', 'Bantuan']].map(([id, ic, lb]) => (
           <button key={id} className={page === id ? 'on' : ''} aria-current={page === id} onClick={() => setPage(id)}><Icon name={ic} size={26} />{lb}</button>
         ))}
       </nav>
@@ -133,7 +160,7 @@ export default function App() {
       <main key={page} className="page">
         {page === 'baca' && <>
           <h1>Foto label atau dokumen.<br />Kami bacakan dengan jelas.</h1>
-          <p className="lead">Untuk obat, makanan, surat, dan dokumen warga. Foto tidak dikirim ke internet.</p>
+          <p className="lead">Untuk obat, makanan, surat, dokumen warga, struk belanja, pengumuman, dan menu warung. Foto tidak dikirim ke internet.</p>
 
           <div id="stage-box" className="stage" {...dz.getRootProps()}>
             <input {...dz.getInputProps()} aria-label="Pilih foto label atau dokumen" />
@@ -229,6 +256,37 @@ export default function App() {
           )}
         </>}
 
+        {page === 'pengeluaran' && <>
+          <h1>Catatan pengeluaran</h1>
+          <p className="lead">Dari nota yang Anda foto. Tersimpan hanya di perangkat ini, bisa diekspor jadi CSV.</p>
+          {!expenses.length && <p className="lead">Belum ada catatan. Baca contoh Struk di halaman Baca, lalu tekan “Simpan ke catatan pengeluaran”.</p>}
+          {!!expenses.length && <>
+            <section className="card result rise" style={{ '--c': MODES.struk.color }}>
+              <h2>Ringkasan</h2>
+              {Object.entries(byMonth).sort().reverse().map(([k, v]) => (
+                <div className="field" key={k}><span className="fk">Total {monthName(k)}</span><span className="fv">Rp<NumberFlow value={v} locales="id-ID" /></span></div>
+              ))}
+              {Object.entries(byDay).sort().reverse().map(([k, v]) => (
+                <div className="field" key={k}><span className="fk">{fmtDate(k)}</span><span className="fv">{rp(v)}</span></div>
+              ))}
+              <button className="primary" onClick={exportCsv}><Icon name="download" />Unduh CSV Pengeluaran</button>
+            </section>
+            {expenses.map(e => (
+              <article className="card rise" key={e.id}>
+                <div className="row">
+                  <span className="modeicon" style={{ '--c': MODES.struk.color, '--soft': MODES.struk.soft }}><Icon name="receipt" /></span>
+                  <div className="grow"><strong>{e.store}</strong><p className="note">{fmtDate(e.date)}</p></div>
+                  <strong className="fv">{rp(e.total)}</strong>
+                </div>
+                {e.items.map((it, i) => (
+                  <div className="field" key={i}><span className="fk">{it.name}</span><span className="fv" style={{ fontSize: 24 }}>{rp(it.price)}</span></div>
+                ))}
+                <button className="ghost wide" onClick={() => { if (confirm('Hapus catatan nota ini?')) setExpenses(expenses.filter(x => x.id !== e.id)) }}>Hapus Catatan Ini</button>
+              </article>
+            ))}
+          </>}
+        </>}
+
         {page === 'riwayat' && <>
           <h1>Riwayat bacaan</h1>
           <p className="lead">Tersimpan hanya di perangkat ini.</p>
@@ -260,7 +318,8 @@ export default function App() {
           <h1>Bantuan</h1>
           {[['Cara foto yang baik', 'Pegang ponsel lurus di atas label. Pastikan cahaya cukup, tulisan memenuhi layar, dan tidak miring. Foto buram tetap kami coba baca, bagian yang tidak terbaca akan ditandai, tidak dikarang.'],
             ['Privasi Anda', 'PlainSight dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet. Riwayat dan pengingat tersimpan lokal dan bisa dihapus kapan saja.'],
-            ['Batas PlainSight', 'PlainSight membaca dan menjelaskan tulisan. Ia tidak memberi saran medis, tidak membayar tagihan, dan bisa salah baca. Selalu periksa kemasan atau surat asli untuk hal penting.'],
+            ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, serta menu warung beserta harganya dibacakan. Semua lewat satu alur yang sama: foto, dengar penjelasan, lalu bertindak.'],
+            ['Batas PlainSight', 'PlainSight membaca dan menjelaskan tulisan. Ia tidak memberi saran medis, tidak membayar tagihan, dan bisa salah baca. Selalu periksa kemasan, surat, struk, atau papan pengumuman asli untuk hal penting.'],
             ['Status demo', 'Halaman publik ini demo alur dengan contoh fiktif. Pipeline model lokal VisionPsy2 ada di repo dan disiapkan untuk jendela submit VisionPsy 11–17 Januari 2027.']].map(([t, b]) => (
             <section className="card" key={t}><h2>{t}</h2><p className="body">{b}</p>
               <button className="ghost" onClick={() => speak(`${t}. ${b}`)}><Icon name="ear" size={24} />Dengarkan</button></section>

@@ -74,13 +74,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid
 .grow{flex:1}.done{text-decoration:line-through;color:#627D98}
 .body{font-size:22px;color:#243B53}
 .overlay{position:fixed;inset:0;background:rgba(16,42,67,.45);z-index:40}
-.drawer{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-radius:30px 30px 0 0;padding:28px 22px 36px;max-width:720px;margin:0 auto}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-radius:30px 30px 0 0;padding:28px 22px 36px;max-width:720px;margin:0 auto;max-height:88dvh;overflow-y:auto}
 .drawer-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:30px;font-weight:800;margin:0 0 18px}
 .modeopt{width:100%;min-height:76px;margin-top:12px;border:2.5px solid var(--c);background:var(--soft);color:var(--c);border-radius:20px;font:inherit;font-size:26px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:16px;padding:0 24px}
 .dialog{position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:28px;padding:30px;width:min(92vw,560px);box-shadow:0 30px 70px rgba(16,42,67,.3)}
 footer{text-align:center;color:#627D98;font-size:18px;margin-top:44px}
 @media(max-width:640px){
- .app{padding:14px 14px 34px}.nav{top:6px}.nav{gap:4px;padding:6px}.nav button{font-size:15px;gap:4px;padding:0 1px;min-width:0}.nav button svg{width:20px;height:20px;flex:none}
+ .app{padding:14px 14px 34px}.nav{top:6px}.nav{gap:4px;padding:6px}.nav button{font-size:13px;gap:3px;padding:0 1px;min-width:0;flex-direction:column;line-height:1.15}.nav button svg{width:21px;height:21px;flex:none}
  .ghost{margin-left:0}.stage{min-height:290px;padding:26px 18px}.labelcard{padding:24px 20px}
  .explain{font-size:27px}.fv{font-size:25px}.field{grid-template-columns:1fr}.fix{grid-row:auto;grid-column:1;justify-self:start}
  .card{padding:22px 18px}

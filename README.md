@@ -1,6 +1,6 @@
 # PlainSight
 
-Foto label atau dokumen, dengar penjelasan sederhana, lalu bertindak. PlainSight membantu lansia, pengguna low-vision, dan warga yang kesulitan membaca dokumen resmi: obat, label makanan, surat/tagihan, dan dokumen warga dalam satu pipeline.
+Foto label atau dokumen, dengar penjelasan sederhana, lalu bertindak. PlainSight membantu lansia, pengguna low-vision, dan warga yang kesulitan membaca dokumen resmi: obat, label makanan, surat/tagihan, dokumen warga, struk belanja, papan pengumuman/jadwal, dan menu warung dalam satu pipeline.
 
 Dokumen ini sensitif, jadi PlainSight dirancang membaca di perangkat pengguna dengan model vision lokal VisionPsy2, tanpa akun dan tanpa cloud.
 
@@ -17,11 +17,12 @@ npm run dev
 
 ## Fitur
 
-- Empat mode satu pipeline: Obat, Makanan, Surat, Dokumen
+- Tujuh mode satu pipeline: Obat, Makanan, Surat, Dokumen, Struk (catatan pengeluaran), Pengumuman (jadwal jadi pengingat), Menu (harga warung dibacakan)
 - Penjelasan bahasa sederhana teks besar, dibacakan suara perangkat
 - Data penting bisa dikoreksi, koreksi ditandai
-- Peringatan kadaluarsa, alergen, tenggat
+- Peringatan kadaluarsa, alergen, tenggat, total/kembalian struk, perubahan jadwal dan harga
 - Aksi nyata: pengingat, checklist, catatan, tersimpan lokal
+- Catatan pengeluaran dari nota: item dan total tersimpan lokal, ringkasan harian dan bulanan, ekspor CSV, hapus per catatan
 - Panel jawaban asli model berdampingan hasil akhir
 - Aksesibilitas: target sentuh besar, kontras kuat, huruf bisa diperbesar, reduced-motion dihormati
 
