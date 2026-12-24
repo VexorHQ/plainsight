@@ -152,3 +152,10 @@ h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;margin:22px 0 10px}
 .budget input{width:100%;min-width:0}
 
 .confirm input{width:38px;height:38px}
+
+/* Ronde 5 — manual expense, fokus, polish */
+.manualgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
+.manualgrid label{display:grid;gap:8px;font-weight:700;color:#334E68;font-size:20px}
+h2[tabindex]:focus{outline:4px solid #1479C9;outline-offset:4px;border-radius:8px}
+.modegrid .modetile:last-child{grid-column:span 1}
+@media(max-width:760px){.manualgrid{grid-template-columns:1fr}}

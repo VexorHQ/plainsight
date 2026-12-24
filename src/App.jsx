@@ -80,6 +80,7 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [editIdx, setEditIdx] = useState(null)
   const [editVal, setEditVal] = useState('')
+  const [manual, setManual] = useState({name:'',price:'',store:'Catatan manual'})
   const timer = useRef(null)
 
   useEffect(() => save('ps-big', big), [big])
@@ -217,7 +218,7 @@ export default function App() {
                 </Drawer.Trigger>
                 <Drawer.Portal><Drawer.Overlay className="overlay" />
                   <Drawer.Content className="drawer" aria-label="Pilih jenis bacaan">
-                    <Drawer.Title className="drawer-title">Ini foto apa?</Drawer.Title>
+                    <Drawer.Title className="drawer-title">Ini foto apa?</Drawer.Title><Drawer.Description className="note">Pilih jenis bacaan yang paling dekat dengan foto Anda.</Drawer.Description>
                     {Object.entries(MODES).map(([id, mm]) => (
                       <Drawer.Close asChild key={id}>
                         <button className="modeopt" style={{ '--c': mm.color, '--soft': mm.soft }} onClick={() => setMode(id)}><Icon name={mm.icon} size={34} />{mm.label}</button>
@@ -241,7 +242,7 @@ export default function App() {
           {stage === 4 && sample && (
             <div aria-live="polite">
               <section className="card result rise" style={{ '--c': m.color }}>
-                <h2>Penjelasan sederhana</h2>
+                <h2 tabIndex={-1} ref={el=>el&&stage===4&&el.focus({preventScroll:true})}>Penjelasan sederhana</h2>
                 <p className="explain">{sample.explanation}</p>
                 <button className="primary" onClick={() => speak(sample.explanation)}>
                   <Icon name="ear" />{speaking ? 'Berhenti' : 'Dengarkan Penjelasan'}
@@ -291,17 +292,30 @@ export default function App() {
         {page === 'pengeluaran' && <>
           <h1>Catatan pengeluaran</h1>
           <p className="lead">Dari nota yang Anda foto. Tersimpan hanya di perangkat ini, bisa diekspor jadi CSV.</p>
-          {!expenses.length && <p className="lead">Belum ada catatan. Baca contoh Struk di halaman Baca, lalu tekan “Simpan ke catatan pengeluaran”.</p>}
+          <section className="card rise"><h2>Tambah pengeluaran manual</h2>
+            <div className="manualgrid">
+              <label>Nama item<input className="search" value={manual.name} onChange={e=>setManual({...manual,name:e.target.value})} placeholder="mis. Beras 5 kg" /></label>
+              <label>Harga (Rp)<input className="search" type="number" inputMode="numeric" min="0" value={manual.price} onChange={e=>setManual({...manual,price:e.target.value})} placeholder="mis. 72500" /></label>
+              <label>Toko / sumber<input className="search" value={manual.store} onChange={e=>setManual({...manual,store:e.target.value})} /></label>
+            </div>
+            <button className="primary" onClick={()=>{
+              const price=Math.max(0,Number(manual.price)||0)
+              if(!manual.name.trim()||!price){toast.error('Isi nama item dan harga dulu.');return}
+              const today=new Date().toISOString().slice(0,10)
+              setExpenses(x=>[withCats({id:Date.now(),date:today,store:manual.store.trim()||'Catatan manual',total:price,items:[{name:manual.name.trim(),price}]}),...x])
+              setManual({name:'',price:'',store:'Catatan manual'});toast.success('Pengeluaran manual tersimpan lokal.')
+            }}><Icon name="wallet"/>Simpan Pengeluaran</button></section>
+          {!expenses.length && <p className="lead">Belum ada catatan. Baca contoh Struk di halaman Baca, lalu tekan “Simpan ke catatan pengeluaran”, atau tambah manual di atas.</p>}
           {!!expenses.length && <>
             <section className="card result rise" style={{ '--c': MODES.struk.color }}>
               <h2>Ringkasan</h2>
-              {(()=>{const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];const days=Object.keys(byDay).length||1;const total=Object.values(byMonth)[0]||0;
+              {(()=>{const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];const days=Object.keys(byDay).length||1;
                 return <p className="insight">Pengeluaran terbesar: <strong>{top?top[0]:'-'}</strong> {top?rp(top[1]):''}. Rata-rata per hari tercatat {rp(Math.round(Object.values(byDay).reduce((a,b)=>a+b,0)/days))}.</p>})()}
               <label className="budget">Anggaran belanja sebulan (Rp)
                 <input type="number" inputMode="numeric" min="0" step="50000" value={budget||''} placeholder="mis. 1500000"
                   onChange={e=>setBudget(Math.max(0,Number(e.target.value)||0))} aria-label="Anggaran belanja sebulan dalam rupiah" />
               </label>
-              {budget>0&&(()=>{const total=Object.values(byMonth).sort().reverse()[0]||0;const pct=Math.min(100,Math.round(total/budget*100));
+              {budget>0&&(()=>{const latestMonth=Object.keys(byMonth).sort().reverse()[0];const total=byMonth[latestMonth]||0;const pct=Math.min(100,Math.round(total/budget*100));
                 return <div className="budgetbar" role="img" aria-label={`Terpakai ${pct} persen dari anggaran`}>
                   <span className="bar-track"><span className={`bar ${pct>=90?'over':''}`} style={{width:pct+'%'}}/></span>
                   <p className="note">Terpakai {rp(total)} dari {rp(budget)} ({pct}%). {total>budget?'Sudah melewati anggaran.':'Sisa '+rp(budget-total)+'.'}</p></div>})()}
@@ -403,7 +417,7 @@ export default function App() {
       <Dialog.Root open={editIdx !== null} onOpenChange={o => !o && setEditIdx(null)}>
         <Dialog.Portal><Dialog.Overlay className="overlay" />
           <Dialog.Content className="dialog" aria-label="Perbaiki data">
-            <Dialog.Title className="drawer-title">Perbaiki {editIdx !== null ? fields[editIdx]?.k : ''}</Dialog.Title>
+            <Dialog.Title className="drawer-title">Perbaiki {editIdx !== null ? fields[editIdx]?.k : ''}</Dialog.Title><Dialog.Description className="note">Koreksi Anda ditandai dan tidak mengubah jawaban asli model.</Dialog.Description>
             <input className="search" autoFocus value={editVal} onChange={e => setEditVal(e.target.value)} aria-label="Nilai perbaikan" />
             <button className="primary" onClick={() => {
               setFields(fields.map((f, i) => i === editIdx ? { ...f, v: editVal, amount: undefined } : f))

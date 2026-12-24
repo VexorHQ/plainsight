@@ -57,6 +57,10 @@ def main() -> int:
         print(json.dumps(redacted, indent=2, ensure_ascii=False))
         return 0
 
+    if not args.server.startswith(("http://127.0.0.1", "http://localhost")):
+        print("Server harus lokal (127.0.0.1/localhost) demi privasi dokumen.",
+              file=sys.stderr)
+        return 2
     req = urllib.request.Request(
         args.server.rstrip("/") + "/v1/chat/completions",
         data=json.dumps(payload).encode(),
@@ -78,9 +82,16 @@ def main() -> int:
     except json.JSONDecodeError:
         print("=== JSON gagal parse — ditampilkan apa adanya, tidak dikarang ===")
         return 1
+    expected = PROMPTS["modes"][args.mode]["fields"]
+    missing = [f for f in expected if f not in parsed]
+    extra = [f for f in parsed if f not in expected]
+    nulls = [f for f in expected if parsed.get(f) is None]
     print("=== Hasil akhir (field null = tidak terbaca) ===")
     print(json.dumps(parsed, indent=2, ensure_ascii=False))
-    return 0
+    print(f"Validasi skema: {len(expected)-len(missing)}/{len(expected)} field ada, "
+          f"null/tidak terbaca: {nulls or 'tidak ada'}, "
+          f"field ekstra: {extra or 'tidak ada'}", file=sys.stderr)
+    return 0 if not missing else 1
 
 
 if __name__ == "__main__":
