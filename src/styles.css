@@ -1052,3 +1052,16 @@ footer{font-size:15px}
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) drop-shadow(0 8px 20px rgba(0,217,181,.35))}
 .autoflow strong{text-shadow:0 1px 0 #fff,0 3px 6px rgba(7,50,60,.20)}
+
+/* ===== Ronde 15: cari isi, bukan navigasi ===== */
+.palette-note{margin:0;padding:12px 26px 2px;font-size:17px;line-height:1.45;color:var(--ink-3)}
+.palette-count{margin:0;padding:14px 16px 4px;font-size:19px;font-weight:700;line-height:1.45;color:var(--ink-2)}
+.palette [cmdk-item]{gap:14px;min-height:72px}
+.search-icon{flex:none;width:52px;height:52px;border-radius:16px}
+.search-text{display:grid;gap:2px;min-width:0}
+.search-text strong{font-size:21px;line-height:1.3;overflow-wrap:break-word}
+.search-text small{font-size:17px;font-weight:600;line-height:1.4;color:var(--ink-3);overflow-wrap:break-word}
+.palette mark{background:#FFE58A;color:inherit;border-radius:5px;padding:0 3px}
+.found{outline:4px solid #E8A100;outline-offset:3px;animation:foundpulse 1.1s ease-in-out 3}
+@keyframes foundpulse{0%,100%{box-shadow:0 0 0 0 rgba(232,161,0,0)}50%{box-shadow:0 0 0 12px rgba(232,161,0,.28)}}
+@media(prefers-reduced-motion:reduce){.found{animation:none}}

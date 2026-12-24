@@ -65,6 +65,11 @@ const Icon = ({ name, size = 30 }) => {
     menu: <><path d="M6 3v7a2 2 0 0 0 2 2v9M6 3v4M10 3v4a2 2 0 0 1-2 2"/><path d="M18 3c-1.8 1.6-2.6 4-2.6 6.4 0 1.9 1 3.1 2.6 3.1V21"/></>,
     wallet: <><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7l14-2.5A2 2 0 0 1 20 6.5V7"/><circle cx="16.5" cy="13" r="1.3" fill="currentColor"/></>,
     download: <><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5"/><path d="M4 20h16"/></>,
+    truck: <><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></>,
+    ticket: <><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5z"/><path d="M13 6v2M13 11v2M13 16v2"/></>,
+    cart: <><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></>,
+    gauge: <><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><path d="M3 18h18"/></>,
+    heart: <path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/>,
   }
   return <svg {...p}>{paths[name]}</svg>
 }
@@ -124,6 +129,8 @@ export default function App() {
   const [autoSpeak, setAutoSpeak] = useState(() => load('ps-auto-speak', true))
   const [expQuery, setExpQuery] = useState('')
   const [palette, setPalette] = useState(false)
+  const [searchQ, setSearchQ] = useState('')
+  const [highlight, setHighlight] = useState(null) // {kind, id} kartu hasil cari yang dibuka
   const [profile, setProfile] = useState(() => load('ps-profile', 'Saya'))
   const [profileFilter, setProfileFilter] = useState('Semua')
   const [headScroll, setHeadScroll] = useState({ scrolled: false, pct: 0 })
@@ -143,6 +150,7 @@ export default function App() {
     return () => removeEventListener('scroll', onScroll)
   }, [page])
   const importRef = useRef(null)
+  const highlightTimer = useRef(null)
   const timer = useRef(null)
   const autoHandledRef = useRef(0)
 
@@ -343,6 +351,54 @@ export default function App() {
     return it.price > med * 1.3 ? { name: it.name, price: it.price, med, store: e.store } : null
   })).filter(Boolean)
   const weekTotal = (from, to) => expenses.filter(e => { const d = (Date.now() - new Date(e.date+'T00:00:00'))/864e5; return d >= from && d < to }).reduce((a,e)=>a+e.total,0)
+  /* Ronde 15: cari = mencari ISI, bukan navigasi. Indeks dari data pengguna sendiri:
+     riwayat bacaan, catatan pengeluaran, pengingat, jadwal, buku utang.
+     Navigasi layar tetap urusan navbar/tab bar, tidak muncul di hasil cari. */
+  const normSearch = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,]/g, '')
+  const searchIndex = [
+    ...expenses.map(e => ({ kind: 'expense', id: e.id, group: 'Catatan Pengeluaran', mode: 'struk',
+      title: e.store, detail: `${fmtDate(e.date)} · ${e.items.map(i => i.name).join(', ')} · ${rp(e.total)}`,
+      hay: normSearch([e.store, e.date, fmtDate(e.date), e.total, rp(e.total), e.profile || '',
+        ...e.items.flatMap(i => [i.name, i.category || classify(i.name), i.price, rp(i.price)])].join(' ')) })),
+    ...reminders.map(r => ({ kind: 'reminder', id: r.id, mode: r.mode,
+      group: r.mode === 'jadwal' ? 'Jadwal' : r.mode === 'utang' ? 'Buku Utang' : 'Pengingat',
+      title: r.label, detail: `${r.detail}${r.due ? ' · ' + fmtDate(r.due) : ''} · untuk ${r.profile || 'Saya'}${r.done ? ' · selesai' : ''}`,
+      hay: normSearch([r.label, r.detail, MODES[r.mode]?.label || '', r.profile || 'Saya', r.due || '',
+        r.due ? fmtDate(r.due) : '', ...(r.checklist || []).map(c => c.label)].join(' ')) })),
+    ...history.map(h => ({ kind: 'history', id: h.id, group: 'Riwayat Bacaan', mode: h.mode,
+      title: h.title, detail: `${MODES[h.mode]?.label || ''} · ${h.when} · ketuk untuk membuka bacaannya`,
+      hay: normSearch([h.title, MODES[h.mode]?.label || '', h.when].join(' ')) })),
+  ]
+  const searchTokens = normSearch(searchQ).split(/\s+/).filter(Boolean)
+  const searchResults = !searchTokens.length ? [] : searchIndex
+    .map(en => ({ ...en, score: searchTokens.reduce((a, t) => a + (normSearch(en.title).includes(t) ? 2 : 0) + (en.hay.includes(t) ? 1 : 0), 0),
+      match: searchTokens.every(t => en.hay.includes(t)) }))
+    .filter(en => en.match).sort((a, b) => b.score - a.score).slice(0, 30)
+  const recentContent = [
+    ...searchIndex.filter(en => en.kind === 'expense').slice(0, 3),
+    ...searchIndex.filter(en => en.kind === 'reminder').slice(0, 3),
+    ...searchIndex.filter(en => en.kind === 'history').slice(0, 3),
+  ]
+  const openSearchResult = en => {
+    setPalette(false); setSearchQ('')
+    if (en.kind === 'history') {
+      const h = history.find(x => x.id === en.id)
+      const sm = SAMPLES.find(x => x.mode === h?.mode)
+      setPage('baca'); if (sm) setTimeout(() => pickSample(sm), 60)
+      return
+    }
+    if (en.kind === 'expense') { setCatFilter('Semua'); setExpQuery(''); setPage('pengeluaran') }
+    else { setProfileFilter('Semua'); setPage('pengingat') }
+    setHighlight({ kind: en.kind, id: en.id })
+    setTimeout(() => document.getElementById(`${en.kind}-${en.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
+    clearTimeout(highlightTimer.current)
+    highlightTimer.current = setTimeout(() => setHighlight(null), 3200)
+  }
+  const markText = text => {
+    const t = searchTokens[0]; if (!t) return text
+    const i = normSearch(text).indexOf(t); if (i < 0) return text
+    return <>{text.slice(0, i)}<mark>{text.slice(i, i + t.length)}</mark>{text.slice(i + t.length)}</>
+  }
   const [greetText, greetIcon] = greeting()
   return (
     <div className={`app ${big ? 'big' : ''}`}><a className="skip" href="#isi">Lewati ke isi</a>
@@ -366,7 +422,7 @@ export default function App() {
       <header className={`appbar ${headScroll.scrolled ? 'scrolled' : ''}`}>
         <Logo />
         <div className="appbar-actions">
-          <button className="iconbtn" aria-label="Cari cepat" onClick={() => setPalette(true)}><SearchIcon size={26} /></button>
+          <button className="iconbtn" aria-label="Cari isi catatan" onClick={() => setPalette(true)}><SearchIcon size={26} /></button>
           <Toggle.Root className="ghost togglebig" pressed={big} onPressedChange={setBig}>Huruf Besar</Toggle.Root>
         </div>
         <span key={page} className="head-flash" aria-hidden="true" />
@@ -374,7 +430,7 @@ export default function App() {
       </header>
       <div className={`topbar ${headScroll.scrolled ? 'scrolled' : ''}`}>
         <div><p className="topbar-kicker"><span className="head-dot" aria-hidden="true" />PlainSight</p><p className="topbar-title"><span key={page} className="title-swap">{pageTitle}</span></p></div>
-        <button className="searchbtn" onClick={() => setPalette(true)}><SearchIcon size={24} />Cari contoh atau layar<span>⌘K</span></button>
+        <button className="searchbtn" onClick={() => setPalette(true)}><SearchIcon size={24} />Cari isi catatan Anda<span>⌘K</span></button>
         <span key={page} className="head-flash" aria-hidden="true" />
         <span className="head-progress" style={{ width: headScroll.pct + '%' }} aria-hidden="true" />
       </div>
@@ -384,7 +440,7 @@ export default function App() {
             <div className="hero-sun" aria-hidden="true" />
             <p className="hero-kicker">{greetIcon==='sun'?<SunIcon size={26}/>:<MoonIcon size={26}/>} {greetText}, mau baca apa hari ini?</p>
             <h1>Foto. Dengar.<br />Beres.</h1>
-            <p className="lead">Scan label, nota, surat, buku utang, atau jadwal. PlainSight mendeteksi, membacakan, dan mencatat tindak lanjutnya sendiri.</p>
+            <p className="lead">Scan label, nota, surat, paket, undangan, tiket, daftar belanja, meteran, buku utang, atau jadwal. PlainSight mendeteksi, membacakan, dan mencatat tindak lanjutnya sendiri, untuk siapa pun yang malas mengetik ulang.</p>
             <button className="hero-cta" onClick={() => dz.open()}><CameraIcon size={34} />Scan Sekarang</button>
             <div className="profiles" role="group" aria-label="Untuk siapa bacaan ini">
               <span>Untuk:</span>{['Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={profile===pr?'on':''} aria-pressed={profile===pr} onClick={()=>setProfile(pr)}>{pr}</button>)}
@@ -609,7 +665,7 @@ export default function App() {
               </div>
             </details>
             {shownExpenses.map(e => (
-              <article className="card rise" key={e.id}>
+              <article id={`expense-${e.id}`} className={`card rise ${highlight?.kind==='expense'&&highlight.id===e.id?'found':''}`} key={e.id}>
                 <div className="row">
                   <span className="modeicon" style={{ '--c': MODES.struk.color, '--soft': MODES.struk.soft }}><Icon name="receipt" /></span>
                   <div className="grow"><strong>{e.store}</strong><p className="note">{fmtDate(e.date)}</p><span className={`source-badge ${e.source==='scan-otomatis'?'auto':''}`}>{e.source==='scan-otomatis'?'Otomatis dari scan':'Cadangan manual'}</span></div>
@@ -649,7 +705,7 @@ export default function App() {
           <p className="lead">Setiap bacaan selesai langsung masuk riwayat otomatis. Tersimpan hanya di perangkat ini.</p>
           <input className="search" type="search" placeholder="Cari bacaan…" aria-label="Cari riwayat" value={query} onChange={e => setQuery(e.target.value)} />
           {history.filter(h => h.title.toLowerCase().includes(query.toLowerCase())).map(h => (
-            <article className="card row" key={h.id}>
+            <article id={`history-${h.id}`} className="card row" key={h.id}>
               <span className="modeicon" style={{ '--c': MODES[h.mode].color, '--soft': MODES[h.mode].soft }}><Icon name={MODES[h.mode].icon} /></span>
               <div className="grow"><strong>{h.title}</strong><p className="note">{h.when}</p></div>
               <button className="fix" onClick={()=>{const sm=SAMPLES.find(x=>x.mode===h.mode);setPage('baca');if(sm)setTimeout(()=>pickSample(sm),50)}}><Icon name="eye" size={24}/>Buka lagi</button>
@@ -669,7 +725,7 @@ export default function App() {
             <button className="primary" onClick={()=>speak('Pengingat yang belum selesai: '+reminders.filter(r=>!r.done).map(r=>r.label+'. '+r.detail).join('. '))}><Volume2Icon size={28}/>Dengarkan Semua Pengingat</button></section>}
           {new Set(reminders.map(r=>r.profile||'Saya')).size > 1 && <div className="chips" aria-label="Saring anggota keluarga">{['Semua','Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={`chip ${profileFilter===pr?'on':''}`} style={{'--c':'#007A6E','--soft':'#E2F4F1'}} aria-pressed={profileFilter===pr} onClick={()=>setProfileFilter(pr)}>{pr}</button>)}</div>}
           {reminders.filter(r=>profileFilter==='Semua'||(r.profile||'Saya')===profileFilter).slice().sort((a,b)=>(a.done-b.done)||String(a.due||'9999').localeCompare(String(b.due||'9999'))).map(r => (
-            <article className="card row" key={r.id}>
+            <article id={`reminder-${r.id}`} className={`card row ${highlight?.kind==='reminder'&&highlight.id===r.id?'found':''}`} key={r.id}>
               <span className="modeicon" style={{ '--c': MODES[r.mode].color, '--soft': MODES[r.mode].soft }}><Icon name="clock" /></span>
               <div className="grow"><strong className={r.done ? 'done' : ''}>{r.label}</strong><p className="note">{r.detail} · untuk {r.profile||'Saya'}</p>
                 {r.due && !r.done && (()=>{const days=Math.round((new Date(r.due+'T00:00:00')-new Date(new Date().toDateString()))/864e5);
@@ -691,7 +747,7 @@ export default function App() {
           <h1>Bantuan</h1>
           <section className="card result" style={{'--c':'#007A6E'}} lang="en">
             <h2>PlainSight in English</h2>
-            <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, food-stall menus, shop debt ledgers, and family schedules — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
+            <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, food-stall menus, shop debt ledgers, family schedules, parcel labels, invitations, travel tickets, handwritten shopping lists, and electricity meters — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
           </section>
           <section className="card"><h2>Pengaturan kemudahan</h2>
             <label className="confirm"><input type="checkbox" checked={autoSpeak} onChange={e=>setAutoSpeak(e.target.checked)} />Bacakan penjelasan otomatis begitu scan selesai</label>
@@ -705,7 +761,7 @@ export default function App() {
             <p className="note">Pemulihan mengganti data lokal saat ini dan bisa diurungkan dari pemberitahuan sesudahnya. Berkas tidak diunggah ke mana pun.</p></section>
           {[['Cara foto yang baik', 'Pegang ponsel lurus di atas label. Pastikan cahaya cukup, tulisan memenuhi layar, dan tidak miring. Foto buram tetap kami coba baca, bagian yang tidak terbaca akan ditandai, tidak dikarang.'],
             ['Privasi Anda', 'PlainSight dirancang membaca di perangkat ini dengan model VisionPsy2 lokal. Foto dokumen kesehatan dan identitas tidak perlu dikirim ke internet. Riwayat dan pengingat tersimpan lokal dan bisa dihapus kapan saja.'],
-            ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, menu warung beserta harganya dibacakan, dan buku utang warung menjadi pengingat piutang untuk pedagang. Semua lewat satu alur yang sama: foto, dengar penjelasan, dan tindak lanjutnya tercatat otomatis. Nota masuk catatan pengeluaran, tenggat dan acara jadi pengingat, dokumen jadi checklist, dan semua bacaan masuk riwayat.'],
+            ['Apa saja yang bisa dibaca', 'Label obat, label makanan, surat dan tagihan, dokumen warga, struk belanja menjadi catatan pengeluaran, papan pengumuman dan jadwal menjadi pengingat, menu warung beserta harganya dibacakan, buku utang warung menjadi pengingat piutang untuk pedagang, label paket menjadi pengingat resi, undangan dan tiket menjadi pengingat acara dan keberangkatan, daftar belanja tulisan tangan menjadi checklist belanja, dan meteran listrik menjadi catatan angka pemakaian. Bukan hanya untuk penglihatan kurang jelas: siapa pun yang tidak mau mengetik ulang bisa memakainya. Semua lewat satu alur yang sama: foto, dengar penjelasan, dan tindak lanjutnya tercatat otomatis. Nota masuk catatan pengeluaran, tenggat dan acara jadi pengingat, dokumen jadi checklist, dan semua bacaan masuk riwayat.'],
             ['Batas PlainSight', 'PlainSight membaca dan menjelaskan tulisan. Ia tidak memberi saran medis, tidak membayar tagihan, dan bisa salah baca. Selalu periksa kemasan, surat, struk, atau papan pengumuman asli untuk hal penting.'],
             ['Status demo', 'Halaman publik ini demo alur dengan contoh fiktif. Pipeline model lokal VisionPsy2 ada di repo dan disiapkan untuk jendela submit VisionPsy 11–17 Januari 2027.']].map(([t, b]) => (
             <section className="card" key={t}><h2>{t}</h2><p className="body">{b}</p>
@@ -718,16 +774,42 @@ export default function App() {
       </div></div>
 
       {page !== 'baca' && <button className="fab" aria-label="Foto label atau dokumen" onClick={() => { setPage('baca'); setTimeout(() => dz.open(), 60) }}><CameraIcon size={32} /></button>}
-      <Command.Dialog open={palette} onOpenChange={setPalette} label="Cari cepat PlainSight" className="palette">
-        <Command.Input placeholder="Cari contoh atau layar…" autoFocus />
+      <Command.Dialog open={palette} onOpenChange={o => { setPalette(o); if (!o) setSearchQ('') }} label="Cari isi catatan PlainSight" className="palette" shouldFilter={false}>
+        <Command.Input placeholder="Cari isi: beras, Bu Rina, obat, puskesmas…" autoFocus value={searchQ} onValueChange={setSearchQ} />
+        <p className="palette-note">Mencari isi riwayat, catatan pengeluaran, pengingat, jadwal, dan buku utang Anda. Untuk pindah layar, pakai menu di bawah.</p>
         <Command.List>
-          <Command.Empty>Tidak ada yang cocok.</Command.Empty>
-          <Command.Group heading="Layar">
-            {navItems.map(([id,,lb]) => <Command.Item key={id} onSelect={() => { setPage(id); setPalette(false) }}>{lb}</Command.Item>)}
-          </Command.Group>
-          <Command.Group heading="Contoh bacaan">
-            {SAMPLES.map(sm => <Command.Item key={sm.id} onSelect={() => { setPage('baca'); pickSample(sm); setPalette(false) }}>{sm.chip} — {sm.title}</Command.Item>)}
-          </Command.Group>
+          {searchTokens.length > 0 && (
+            <p className="palette-count" role="status">{searchResults.length
+              ? `${searchResults.length} isi cocok dengan “${searchQ.trim()}”. Ketuk untuk membuka isinya.`
+              : `Tidak ada isi yang cocok dengan “${searchQ.trim()}”. Periksa ejaannya, atau scan dokumennya dulu.`}</p>
+          )}
+          {searchTokens.length === 0 && recentContent.length > 0 && (
+            <Command.Group heading="Terakhir tercatat">
+              {recentContent.map(en => (
+                <Command.Item key={`${en.kind}-${en.id}`} value={`${en.kind}-${en.id}`} onSelect={() => openSearchResult(en)}>
+                  <span className="modeicon search-icon" style={{ '--c': MODES[en.mode]?.color, '--soft': MODES[en.mode]?.soft }}><Icon name={MODES[en.mode]?.icon || 'list'} size={26} /></span>
+                  <span className="search-text"><strong>{en.title}</strong><small>{en.group} · {en.detail}</small></span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          {searchTokens.length === 0 && recentContent.length === 0 && (
+            <p className="palette-count">Belum ada isi untuk dicari. Scan nota, surat, buku utang, atau jadwal dulu; isinya langsung tercatat dan bisa dicari di sini.</p>
+          )}
+          {['Catatan Pengeluaran', 'Buku Utang', 'Jadwal', 'Pengingat', 'Riwayat Bacaan'].map(group => {
+            const rows = searchResults.filter(en => en.group === group)
+            if (!rows.length) return null
+            return (
+              <Command.Group key={group} heading={`${group} (${rows.length})`}>
+                {rows.map(en => (
+                  <Command.Item key={`${en.kind}-${en.id}`} value={`${en.kind}-${en.id}`} onSelect={() => openSearchResult(en)}>
+                    <span className="modeicon search-icon" style={{ '--c': MODES[en.mode]?.color, '--soft': MODES[en.mode]?.soft }}><Icon name={MODES[en.mode]?.icon || 'list'} size={26} /></span>
+                    <span className="search-text"><strong>{markText(en.title)}</strong><small>{markText(en.detail)}</small></span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )
+          })}
         </Command.List>
       </Command.Dialog>
       <Dialog.Root open={editIdx !== null} onOpenChange={o => !o && setEditIdx(null)}>
