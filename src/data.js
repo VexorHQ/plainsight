@@ -13,6 +13,7 @@ export const MODES = {
   tiket: { label: 'Tiket', color: '#1D4ED8', soft: '#DBEAFE', icon: 'ticket' },
   belanja: { label: 'Daftar Belanja', color: '#15803D', soft: '#DCFCE7', icon: 'cart' },
   meteran: { label: 'Meteran', color: '#854D0E', soft: '#FEF9C3', icon: 'gauge' },
+  stok: { label: 'Stok Warung', color: '#0F766E', soft: '#CCFBF1', icon: 'cart' },
 }
 
 export const SAMPLES = [
@@ -229,4 +230,33 @@ export const SAMPLES = [
     action: { kind: 'reminder', label: 'Angka meteran listrik', detail: '12.483 kWh · dibaca 25 Desember 2026 · bandingkan bulan depan' },
     raw: '{"mode":"meteran","angka_kwh":12483,"daya_va":1300,"tanggal":"2026-12-25"}',
   },
+  {
+    id: 'stok', confidence: 90, mode: 'stok', chip: 'Contoh Stok Warung',
+    title: 'Catatan stok warung — data contoh fiktif',
+    label: ['STOK WARUNG CONTOH', 'Beras 5 kg: sisa 3', 'Gula 1 kg: sisa 2', 'Minyak goreng: sisa 1', 'Kopi sachet: sisa 40', 'Telur: habis'],
+    explanation: 'Ini catatan stok warung contoh. Beras sisa tiga, gula sisa dua, minyak goreng sisa satu, kopi sachet sisa empat puluh, dan telur habis. Checklist belanja stoknya sudah dibuat otomatis, yang habis dan menipis masuk daftar.',
+    fields: [
+      { k: 'Habis', v: 'Telur', critical: true },
+      { k: 'Menipis', v: 'Minyak goreng (1), gula (2), beras (3)' },
+      { k: 'Cukup', v: 'Kopi sachet (40)' },
+    ],
+    warning: 'Stok terbaca dari catatan tangan bisa berubah. Cek rak asli sebelum belanja kulakan.',
+    action: { kind: 'checklist', label: 'Belanja stok warung', detail: 'Telur habis, minyak/gula/beras menipis', items: ['Telur', 'Minyak goreng', 'Gula 1 kg', 'Beras 5 kg'] },
+    raw: '{"mode":"stok","habis":["telur"],"menipis":{"minyak_goreng":1,"gula_kg":2,"beras_5kg":3},"cukup":{"kopi_sachet":40}}',
+  },
+]
+
+/* Ekosistem PlainSight: sub-projek yang saling terhubung dan berbagi data.
+   Satu scan dari Baca mengalir ke Dompet, Sehat, Keluarga, dan Usaha. */
+export const ECOSYSTEM = [
+  { id: 'baca', name: 'PlainSight Baca', page: 'baca', color: '#007A6E', icon: 'eye',
+    forWho: 'Untuk siapa pun', desc: 'Inti ekosistem: foto dokumen apa pun, dideteksi dan dibacakan otomatis.' },
+  { id: 'dompet', name: 'PlainSight Dompet', page: 'pengeluaran', color: '#A4133C', icon: 'wallet',
+    forWho: 'Untuk pengatur uang rumah', desc: 'Nota jadi catatan pengeluaran, anggaran, dan deteksi harga tidak wajar.' },
+  { id: 'sehat', name: 'PlainSight Sehat', page: 'pengingat', color: '#0E7490', icon: 'bottle',
+    forWho: 'Untuk lansia dan pengasuh', desc: 'Label obat dan makanan jadi pengingat dosis, alergen, dan jadwal kontrol.' },
+  { id: 'keluarga', name: 'PlainSight Keluarga', page: 'pengingat', color: '#BE185D', icon: 'heart',
+    forWho: 'Untuk satu rumah, banyak anggota', desc: 'Jadwal, undangan, tiket, paket, dan daftar belanja jadi pengingat bersama.' },
+  { id: 'usaha', name: 'PlainSight Usaha', page: 'pengingat', color: '#0F766E', icon: 'cart',
+    forWho: 'Untuk pedagang warung dan UMKM', desc: 'Buku utang, stok menipis, dan nota kulakan tercatat tanpa mengetik ulang.' },
 ]

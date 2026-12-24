@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Toaster, toast } from 'sonner'
 import { Drawer } from 'vaul'
@@ -14,7 +14,7 @@ import { BellIcon } from './icons/bell.jsx'
 import { SunIcon } from './icons/sun.jsx'
 import { MoonIcon } from './icons/moon.jsx'
 import { ScanTextIcon } from './icons/scan-text.jsx'
-import { MODES, SAMPLES } from './data.js'
+import { MODES, SAMPLES, ECOSYSTEM } from './data.js'
 
 /* Tooltip Floating UI: penjelasan tombol tanpa memenuhi layar lansia */
 function Tip({ label, children }) {
@@ -114,8 +114,33 @@ const withCats = e => ({...e, items:e.items.map(it=>({...it, category:it.categor
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
 
+const PAGE_ORDER = ['baca', 'pengeluaran', 'riwayat', 'pengingat', 'pengaturan']
+
 export default function App() {
   const [page, setPage] = useState('baca')
+  const [navDir, setNavDir] = useState(1) // 1 = maju ke tab berikutnya, -1 = mundur
+  const navRef = useRef(null)
+  const goPage = id => {
+    setNavDir(Math.sign(PAGE_ORDER.indexOf(id) - PAGE_ORDER.indexOf(page)) || 1)
+    // Indikator mulai meluncur seketika, tidak menunggu render layar baru
+    const btn = navRef.current?.querySelectorAll('button')[PAGE_ORDER.indexOf(id)]
+    if (btn) setNavInd({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight })
+    setPage(id)
+  }
+  const [navInd, setNavInd] = useState(null) // posisi indikator aktif terukur dari tombol
+  useLayoutEffect(() => {
+    const measure = () => {
+      const nav = navRef.current
+      const btn = nav?.querySelector('button.on')
+      if (!nav || !btn) return
+      setNavInd({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    if (navRef.current) ro.observe(navRef.current)
+    addEventListener('resize', measure)
+    return () => { ro.disconnect(); removeEventListener('resize', measure) }
+  }, [page])
   const [big, setBig] = useState(() => load('ps-big', false))
   const [sample, setSample] = useState(null)
   const [photo, setPhoto] = useState(null)
@@ -427,11 +452,11 @@ export default function App() {
     if (en.kind === 'history') {
       const h = history.find(x => x.id === en.id)
       const sm = SAMPLES.find(x => x.mode === h?.mode)
-      setPage('baca'); if (sm) setTimeout(() => pickSample(sm), 60)
+      goPage('baca'); if (sm) setTimeout(() => pickSample(sm), 60)
       return
     }
-    if (en.kind === 'expense') { setCatFilter('Semua'); setExpQuery(''); setPage('pengeluaran') }
-    else { setProfileFilter('Semua'); setPage('pengingat') }
+    if (en.kind === 'expense') { setCatFilter('Semua'); setExpQuery(''); goPage('pengeluaran') }
+    else { setProfileFilter('Semua'); goPage('pengingat') }
     setHighlight({ kind: en.kind, id: en.id })
     setTimeout(() => document.getElementById(`${en.kind}-${en.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
     clearTimeout(highlightTimer.current)
@@ -450,9 +475,22 @@ export default function App() {
       <aside className="sidebar">
         <Logo />
         <p className="side-tag">Foto, dengar,<br />bertindak.</p>
-        <nav className="nav" aria-label="Utama">
-          {navItems.map(([id, ic, lb]) => (
-            <button key={id} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}>{id==='baca'?<EyeIcon size={27}/>:id==='pengeluaran'?<WalletIcon size={27}/>:id==='pengingat'?<BellIcon size={27}/>:<Icon name={ic} size={26} />}<span>{lb}</span>{id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}</button>
+        <nav className="nav" aria-label="Utama" ref={navRef}>
+          {navInd && <>
+            <span className="nav-indicator ghost" aria-hidden="true"
+              style={{ transform: `translate(${navInd.x}px, ${navInd.y}px)`, width: navInd.w, height: navInd.h }} />
+            <span className="nav-indicator" aria-hidden="true"
+              style={{ transform: `translate(${navInd.x}px, ${navInd.y}px)`, width: navInd.w, height: navInd.h }}>
+              <span key={page} className="nav-sheen" />
+            </span>
+          </>}
+          {navItems.map(([id, ic, lb], i) => (
+            <button key={id} style={{ '--i': i }} className={page === id ? 'on' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => goPage(id)}>
+              <span className="nav-ic">{id==='baca'?<EyeIcon size={27}/>:id==='pengeluaran'?<WalletIcon size={27}/>:id==='pengingat'?<BellIcon size={27}/>:<Icon name={ic} size={26} />}</span>
+              <span className="nav-lb">{lb}</span>
+              {page === id && <span key={page} className="nav-ripple" aria-hidden="true" />}
+              {id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}
+            </button>
           ))}
         </nav>
         <div className="sidefoot">
@@ -473,7 +511,7 @@ export default function App() {
         <span key={page} className="head-flash" aria-hidden="true" />
         <span className="head-progress" style={{ width: headScroll.pct + '%' }} aria-hidden="true" />
       </div>
-      <main id="isi" key={page} className="page">
+      <main id="isi" key={page} className={`page ${navDir < 0 ? 'dir-prev' : 'dir-next'}`}>
         {page === 'baca' && <>
           <section className="hero">
             <div className="hero-sun" aria-hidden="true" />
@@ -491,6 +529,32 @@ export default function App() {
             <li><span>2</span><strong>Bacakan</strong><small>suara jelas</small></li>
             <li><span>3</span><strong>Catat</strong><small>otomatis</small></li>
           </ol>
+          <section className="ecosystem" aria-label="Ekosistem PlainSight">
+            <div className="eco-head">
+              <h2>Ekosistem PlainSight</h2>
+              <p>Satu aplikasi, lima sub-projek yang berbagi data. Sekali scan di Baca, hasilnya mengalir sendiri ke Dompet, Sehat, Keluarga, dan Usaha.</p>
+            </div>
+            <div className="eco-grid">
+              {ECOSYSTEM.map((sub, i) => {
+                const live = {
+                  baca: history.length + ' dokumen sudah dibaca',
+                  dompet: rp(expenses.reduce((a,e)=>a+e.total,0)) + ' tercatat dari ' + expenses.length + ' nota',
+                  sehat: reminders.filter(r=>!r.done && ['obat','makanan'].includes(r.mode)).length + ' pengingat obat dan alergen aktif',
+                  keluarga: reminders.filter(r=>!r.done && ['jadwal','undangan','tiket','paket','belanja','pengumuman'].includes(r.mode)).length + ' acara dan kiriman terpantau',
+                  usaha: reminders.filter(r=>!r.done && ['utang','stok'].includes(r.mode)).length + ' piutang dan stok perlu ditindak',
+                }[sub.id]
+                return (
+                  <button key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }} onClick={() => goPage(sub.page)}>
+                    <span className="eco-ic"><Icon name={sub.icon} size={22} /></span>
+                    <strong>{sub.name}</strong>
+                    <small className="eco-who">{sub.forWho}</small>
+                    <span className="eco-desc">{sub.desc}</span>
+                    <span className="eco-live"><span className="dot" />{live}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
           {(expenses.length > 0 || reminders.some(r => !r.done)) && (
             <section className="glance rise" aria-label="Ringkasan otomatis">
               <div><strong>{rp(expenses.reduce((a,e)=>a+e.total,0))}</strong><span>total pengeluaran tercatat otomatis</span></div>
@@ -599,7 +663,7 @@ export default function App() {
                 )}
                 {autoResult && autoResult.status !== 'undone' && (
                   <div className="auto-actions">
-                    <button className="primary" onClick={() => setPage(autoResult.kind === 'expense' ? 'pengeluaran' : 'pengingat')}>
+                    <button className="primary" onClick={() => goPage(autoResult.kind === 'expense' ? 'pengeluaran' : 'pengingat')}>
                       <Icon name={autoResult.kind === 'expense' ? 'wallet' : 'bell'} />
                       {autoResult.kind === 'expense' ? 'Lihat Catatan Pengeluaran' : 'Lihat Pengingat'}
                     </button>
@@ -649,7 +713,7 @@ export default function App() {
               <div className="grow">
                 <h2>Belum ada nota tercatat</h2>
                 <p className="body">Scan nota belanja sekali. Begitu selesai dibaca, item dan totalnya langsung masuk ke sini.</p>
-                <button className="primary" onClick={() => setPage('baca')}><CameraIcon size={30} />Scan Nota Sekarang</button>
+                <button className="primary" onClick={() => goPage('baca')}><CameraIcon size={30} />Scan Nota Sekarang</button>
               </div>
             </section>
           )}
@@ -657,7 +721,7 @@ export default function App() {
             <section className="expense-hero rise">
               <div><span>Total tercatat</span><strong>{rp(expenses.reduce((a,e)=>a+e.total,0))}</strong>
               <small>{expenses.filter(e=>e.source==='scan-otomatis').length} nota masuk otomatis dari scan</small></div>
-              <button className="hero-cta expense-scan" onClick={() => setPage('baca')}><CameraIcon size={30} />Scan Nota</button>
+              <button className="hero-cta expense-scan" onClick={() => goPage('baca')}><CameraIcon size={30} />Scan Nota</button>
             </section>
             <details className="card analytics">
               <summary>Grafik, anggaran, dan pencarian</summary>
@@ -749,7 +813,7 @@ export default function App() {
             <article id={`history-${h.id}`} className="card row" key={h.id}>
               <span className="modeicon" style={{ '--c': MODES[h.mode].color, '--soft': MODES[h.mode].soft }}><Icon name={MODES[h.mode].icon} /></span>
               <div className="grow"><strong>{h.title}</strong><p className="note">{h.when}</p></div>
-              <button className="fix" onClick={()=>{const sm=SAMPLES.find(x=>x.mode===h.mode);setPage('baca');if(sm)setTimeout(()=>pickSample(sm),50)}}><Icon name="eye" size={24}/>Buka lagi</button>
+              <button className="fix" onClick={()=>{const sm=SAMPLES.find(x=>x.mode===h.mode);goPage('baca');if(sm)setTimeout(()=>pickSample(sm),50)}}><Icon name="eye" size={24}/>Buka lagi</button>
             </article>
           ))}
           {!history.length && <p className="lead">Belum ada bacaan. Coba contoh di halaman Baca.</p>}
@@ -897,7 +961,7 @@ export default function App() {
       <footer><p>PlainSight · dibaca di perangkat ini · contoh pada demo bersifat fiktif</p></footer>
       </div></div>
 
-      {page !== 'baca' && <button className="fab" aria-label="Foto label atau dokumen" onClick={() => { setPage('baca'); setTimeout(() => dz.open(), 60) }}><CameraIcon size={32} /></button>}
+      {page !== 'baca' && <button className="fab" aria-label="Foto label atau dokumen" onClick={() => { goPage('baca'); setTimeout(() => dz.open(), 60) }}><CameraIcon size={32} /></button>}
       <Command.Dialog open={palette} onOpenChange={o => { setPalette(o); if (!o) setSearchQ('') }} label="Cari isi catatan PlainSight" className="palette" shouldFilter={false}>
         <Command.Input placeholder="Cari isi: beras, Bu Rina, obat, puskesmas…" autoFocus value={searchQ} onValueChange={setSearchQ} />
         <p className="palette-note">Mencari isi riwayat, catatan pengeluaran, pengingat, jadwal, dan buku utang Anda. Untuk pindah layar, pakai menu di bawah.</p>

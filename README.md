@@ -15,6 +15,16 @@ npm install
 npm run dev
 ```
 
+## Ekosistem PlainSight
+
+Satu aplikasi, lima sub-projek yang saling terhubung dan berbagi data, satu pipeline VisionPsy2 lokal. Sekali scan di Baca, hasilnya mengalir sendiri ke sub-projek lain:
+
+- **PlainSight Baca** — inti ekosistem, untuk siapa pun: foto dokumen apa pun, dideteksi dan dibacakan otomatis.
+- **PlainSight Dompet** — untuk pengatur uang rumah: nota jadi catatan pengeluaran, anggaran, deteksi harga tidak wajar.
+- **PlainSight Sehat** — untuk lansia dan pengasuh: label obat dan makanan jadi pengingat dosis, alergen, jadwal kontrol.
+- **PlainSight Keluarga** — untuk satu rumah banyak anggota: jadwal, undangan, tiket, paket, daftar belanja jadi pengingat bersama.
+- **PlainSight Usaha** — untuk pedagang warung dan UMKM: buku utang, stok menipis, nota kulakan tercatat tanpa mengetik ulang.
+
 ## Fitur
 
 - Tujuh mode satu pipeline: Obat, Makanan, Surat, Dokumen, Struk (catatan pengeluaran), Pengumuman (jadwal jadi pengingat), Menu (harga warung dibacakan)
