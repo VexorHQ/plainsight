@@ -837,6 +837,14 @@ export default function App() {
               <span>Untuk:</span>{['Saya','Ibu','Ayah','Anak'].map(pr=><button key={pr} className={profile===pr?'on':''} aria-pressed={profile===pr} onClick={()=>setProfile(pr)}>{pname(pr)}</button>)}
             </div>
             <p className="trust"><Icon name="check" size={24}/> Di perangkat ini · tanpa akun · huruf besar</p>
+            <div className="hero-receipt" aria-hidden="true">
+              <span className="receipt-head">PLAINSIGHT · BUKTI BACA</span>
+              <span className="receipt-row"><i>Jenis dokumen</i><b>terdeteksi</b></span>
+              <span className="receipt-row"><i>Dibacakan</i><b>otomatis</b></span>
+              <span className="receipt-row"><i>Tindak lanjut</i><b>tercatat</b></span>
+              <span className="receipt-barcode" />
+              <span className="receipt-stamp">LOKAL</span>
+            </div>
           </section>
           <ol className="autoflow" aria-label="Alur otomatis PlainSight">
             <li><span>1</span><strong>Deteksi</strong><small>jenis dokumen</small></li>
