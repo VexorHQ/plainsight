@@ -93,7 +93,7 @@ def run(pw, name, viewport):
     data = counts(page)
     auto = [e for e in data["expenses"] if e.get("source") == "auto-scan"]
     assert len(data["expenses"]) == 2 and len(auto) == 1 and auto[0]["total"] == 116500, data
-    assert auto[0]["store"] == "Berkah Grocery (sample)", auto
+    assert auto[0]["store"] == "Sample Grocery (sample)", auto
     assert [i["name"] for i in auto[0]["items"]] == ["Rice 5 kg", "Cooking oil 1 L", "Eggs (10)"], auto
     assert len(data["history"]) == 1, data
     overflow(page, name, "receipt-result")

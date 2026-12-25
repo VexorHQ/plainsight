@@ -134,6 +134,25 @@ const withCats = e => ({...e,
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
+/* Ronde 34 bugfix: local (not UTC) calendar dates — toISOString() is still
+   yesterday in local time until 07:00, which broke "today", month, and deadlines. */
+const localDateStr = (t = Date.now()) => { const d = new Date(t)
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+const uid = () => Date.now() * 1000 + Math.floor(Math.random() * 1000)
+/* Corrupt or hand-edited storage/backup must never crash the app. */
+const saneExpenses = v => (Array.isArray(v) ? v : []).filter(e => e && typeof e === 'object')
+  .map(e => withCats({ ...e, id: e.id ?? uid(), date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? e.date : localDateStr(),
+    store: String(e.store || 'Manual entry'), total: Math.max(0, Number(e.total) || 0),
+    items: (Array.isArray(e.items) ? e.items : []).filter(it => it && typeof it === 'object')
+      .map(it => ({ ...it, name: String(it.name || 'Item'), price: Math.max(0, Number(it.price) || 0) })) }))
+const saneReminders = v => (Array.isArray(v) ? v : []).filter(r => r && typeof r === 'object' && MODES[r.mode])
+  .map(r => ({ ...r, id: r.id ?? uid(), label: String(r.label || 'Reminder'), detail: String(r.detail || ''),
+    done: !!r.done, profile: migrateProfile(r.profile),
+    due: /^\d{4}-\d{2}-\d{2}$/.test(r.due || '') ? r.due : null,
+    checklist: (Array.isArray(r.checklist) ? r.checklist : []).filter(c => c && typeof c === 'object')
+      .map(c => ({ label: String(c.label || ''), done: !!c.done })) }))
+const saneHistory = v => (Array.isArray(v) ? v : []).filter(h => h && typeof h === 'object' && MODES[h.mode])
+  .map(h => ({ ...h, id: h.id ?? uid(), title: String(h.title || ''), when: String(h.when || '') }))
 
 const PAGE_ORDER = ['baca', 'pengeluaran', 'riwayat', 'pengingat', 'pengaturan']
 
@@ -161,9 +180,9 @@ export default function App() {
   const [corrected, setCorrected] = useState({})
   const [confirmDose, setConfirmDose] = useState(false)
   const [speaking, setSpeaking] = useState(false)
-  const [history, setHistory] = useState(() => load('ps-history', []))
-  const [reminders, setReminders] = useState(() => load('ps-reminders', []).map(r => ({...r, profile: migrateProfile(r.profile)})))
-  const [expenses, setExpenses] = useState(() => load('ps-expenses', []).map(withCats))
+  const [history, setHistory] = useState(() => saneHistory(load('ps-history', [])))
+  const [reminders, setReminders] = useState(() => saneReminders(load('ps-reminders', [])))
+  const [expenses, setExpenses] = useState(() => saneExpenses(load('ps-expenses', [])))
   const [catFilter, setCatFilter] = useState('All')
   const [autoResult, setAutoResult] = useState(null) // proof of the automatic record from a scan
   const [scanRun, setScanRun] = useState(0)
@@ -241,7 +260,7 @@ export default function App() {
   const [highlight, setHighlight] = useState(null) // {kind, id} of the opened search result card
   const [profile, setProfile] = useState(() => migrateProfile(load('ps-profile', 'Me')))
   const [ecoRoom, setEcoRoom] = useState(null) // open ecosystem sub-project room
-  const [flows, setFlows] = useState(() => load('ps-flows', [])) // proof of data flows between sub-projects
+  const [flows, setFlows] = useState(() => { const f = load('ps-flows', []); return Array.isArray(f) ? f.filter(x => x && x.from && x.to) : [] }) // proof of data flows between sub-projects
   const [ecoFilter, setEcoFilter] = useState('all') // filter the flow feed by sub-project
   const [actionSnooze, setActionSnooze] = useState(() => Object.fromEntries(Object.entries(load('ps-action-snooze', {}))
     .map(([k, v]) => [({ 'turunan-kulakan':'derived-stockup', 'turunan-anggaran':'derived-budget', 'turunan-harga':'derived-price', 'turunan-obat':'derived-medicine' })[k] || k, v]))) // plan actions snoozed until a date
@@ -317,10 +336,12 @@ export default function App() {
 
   const dz = useDropzone({
     accept: { 'image/*': [] }, multiple: false,
+    onDropRejected: () => toast.error('That file is not an image. Choose a photo of the document.'),
     onDrop: files => {
       const f = files[0]; if (!f) return
       const url = URL.createObjectURL(f)
-      setPhoto(url); setSample(null); setPhotoQ(null); setDetected(null); setAutoResult(null); setConfirmDose(false); startRead(null, true)
+      setPhoto(old => { if (old) URL.revokeObjectURL(old); return url })
+      setSample(null); setPhotoQ(null); setDetected(null); setAutoResult(null); setConfirmDose(false); startRead(null, true)
       const img = new Image()
       img.onload = () => {
         try {
@@ -352,6 +373,11 @@ export default function App() {
 
   const startRead = (nextSample = sample, hasPhoto = !!photo) => {
     if (!nextSample && !hasPhoto) { toast.error('Choose a photo or a sample first.'); return }
+    if (nextSample && nextSample === sample && mode !== nextSample.mode) {
+      toast.error('Detection was corrected to ' + MODES[mode].label + ', but this demo sample is a ' +
+        MODES[nextSample.mode].label + '. Tap the matching sample so the record is not filed under the wrong type.')
+      return
+    }
     setAutoResult(null)
     setScanRun(run => run + 1)
     setStage(1)
@@ -367,19 +393,25 @@ export default function App() {
     }, 750)
   }
 
+  const speakingText = useRef('')
   const speak = (text, force = false) => {
     if (!('speechSynthesis' in window)) { toast.error('Speech is not available on this device.'); return }
-    if (speaking && !force) { speechSynthesis.cancel(); setSpeaking(false); return }
+    // Only the same text toggles stop; a different Listen speaks that text.
+    if (speaking && !force && speakingText.current === text) {
+      speechSynthesis.cancel(); setSpeaking(false); speakingText.current = ''; return
+    }
     speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = voiceRate
-    u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false)
+    const done = () => { if (speakingText.current === text) { setSpeaking(false); speakingText.current = '' } }
+    u.onend = done; u.onerror = done
+    speakingText.current = text
     setSpeaking(true); speechSynthesis.speak(u)
   }
 
   const rp = n => 'Rp' + n.toLocaleString('en-US')
 
   const undoAuto = result => {
-    if (!result || result.status === 'undone') return
+    if (!result || result.status === 'undone' || result.status === 'duplicate') return
     if (result.kind === 'expense') setExpenses(x => x.filter(e => e.id !== result.id))
     else setReminders(x => x.filter(r => r.id !== result.id))
     setAutoResult({ ...result, status: 'undone' })
@@ -399,13 +431,13 @@ export default function App() {
   const recordFlows = (sample, extra = '', chains = []) => {
     const now = new Date()
     const rows = (ECO_FLOWS[sample.mode] || []).map(([to, what], i) => ({
-      id: now.getTime() + i, from: 'baca', to, mode: sample.mode, depth: 1,
+      id: uid() + i, from: 'baca', to, mode: sample.mode, depth: 1,
       what: extra && i === 0 ? `${what}. ${extra}` : what,
       title: sample.title, when: now.toLocaleString('en-US'), profile,
     }))
     // Round 19: chained flows — one sub-project's result triggers the next
     const chainRows = chains.map(([from, to, what], i) => ({
-      id: now.getTime() + 100 + i, from, to, mode: sample.mode, depth: 2,
+      id: uid() + 100 + i, from, to, mode: sample.mode, depth: 2,
       what, title: sample.title, when: now.toLocaleString('en-US'), profile,
     }))
     const all = [...chainRows, ...rows]
@@ -414,8 +446,9 @@ export default function App() {
   }
   // A receipt ticks both the Family shopping checklist AND the Business stock-up checklist
   const crossCheckChecklists = record => {
-    const words = record.items.map(it => it.name.toLowerCase().split(' ')[0])
-    const hit = c => !c.done && words.some(w => c.label.toLowerCase().includes(w))
+    const words = record.items.map(it => it.name.toLowerCase().split(' ')[0]).filter(w => w.length >= 3)
+    const hit = c => !c.done && words.some(w =>
+      new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?\\b').test(c.label.toLowerCase()))
     const count = mode => reminders.filter(r => r.mode === mode)
       .flatMap(r => r.checklist || []).filter(hit).length
     const matched = { belanja: count('belanja'), stok: count('stok') }
@@ -467,7 +500,7 @@ export default function App() {
     if (autoSpeak && !alreadySpoke) speak(sample.explanation, true)
     const now = new Date()
     if (vibrate) navigator.vibrate?.(60)
-    setHistory(h => [{ id: now.getTime(), title: sample.title, mode: sample.mode, when: now.toLocaleString('en-US') }, ...h].slice(0, 30))
+    setHistory(h => [{ id: uid(), sampleId: sample.id, title: sample.title, mode: sample.mode, when: now.toLocaleString('en-US') }, ...h].slice(0, 30))
 
     if (sample.action.kind === 'expense' && sample.expense) {
       const sourceKey = `scan:${sample.id}:${sample.expense.date}:${sample.expense.store}:${sample.expense.total}:${profile}`
@@ -478,7 +511,7 @@ export default function App() {
         recordFlows(sample, 'Already recorded earlier, not duplicated in Wallet.')
         return
       }
-      const record = withCats({ id: now.getTime(), ...sample.expense, profile, source: 'auto-scan', sourceKey, recordedAt: now.toISOString() })
+      const record = withCats({ id: uid(), ...sample.expense, profile, source: 'auto-scan', sourceKey, recordedAt: now.toISOString() })
       const result = { kind: 'expense', id: record.id, status: 'saved', payload: record,
         title: 'Expense recorded automatically', detail: `${record.store} · ${rp(record.total)} · ${record.items.length} item${record.items.length === 1 ? '' : 's'}` }
       setExpenses(x => [record, ...x.filter(e => e.sourceKey !== sourceKey)])
@@ -499,7 +532,7 @@ export default function App() {
       recordFlows(sample, 'Already there earlier, not duplicated.')
       return
     }
-    const record = { id: now.getTime(), label: sample.action.label, detail: sample.action.detail,
+    const record = { id: uid(), label: sample.action.label, detail: sample.action.detail,
       mode: sample.mode, done: false, profile, due: sample.action.due || null,
       checklist: (sample.action.items || []).map(label => ({ label, done: false })),
       source: 'auto-scan', sourceKey, recordedAt: now.toISOString() }
@@ -518,7 +551,7 @@ export default function App() {
   const byCat = expenses.flatMap(e=>e.items).reduce((a,it)=>{const c=it.category||classify(it.name);a[c]=(a[c]||0)+it.price;return a},{})
   const catMax = Math.max(1,...Object.values(byCat))
   const dayMax = Math.max(1,...Object.values(byDay))
-  const shownExpenses = expenses.filter(e=>(catFilter==='All'||e.items.some(it=>(it.category||classify(it.name))===catFilter)) && (!expQuery || (e.store+' '+e.items.map(i=>i.name).join(' ')).toLowerCase().includes(expQuery.toLowerCase())))
+  const shownExpenses = expenses.filter(e=>(catFilter==='All'||e.items.some(it=>(it.category||classify(it.name))===catFilter)) && (!expQuery || (e.store+' '+e.date+' '+e.total+' '+(e.profile||'')+' '+e.items.map(i=>i.name+' '+(i.category||classify(i.name))+' '+i.price).join(' ')).toLowerCase().includes(expQuery.toLowerCase())))
   const setItemCat = (eid,idx,cat) => setExpenses(expenses.map(e=>e.id===eid?{...e,items:e.items.map((it,i)=>i===idx?{...it,category:cat}:it)}:e))
   const monthName = k => new Date(k + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   const exportCsv = () => {
@@ -531,6 +564,7 @@ export default function App() {
     toast.success('Expense CSV downloaded.')
   }
 
+  useEffect(() => { if (catFilter !== 'All' && !byCat[catFilter]) setCatFilter('All') }, [catFilter, expenses])
   const m = MODES[mode]
   const stages = ['Detecting the document type', 'Reading the text', 'Explaining and recording automatically']
 
@@ -550,10 +584,12 @@ export default function App() {
       const data = JSON.parse(await file.text())
       if (data.app !== 'PlainSight' || !Array.isArray(data.history) || !Array.isArray(data.reminders) || !Array.isArray(data.expenses))
         throw new Error('shape')
-      const old = { history, reminders, expenses, budget, flows, actionSnooze }
-      setHistory(data.history.slice(0, 30)); setReminders(data.reminders.map(r => ({...r, profile: migrateProfile(r.profile)}))); if (Array.isArray(data.flows)) setFlows(data.flows.slice(0, 60))
-      if (data.actionSnooze && typeof data.actionSnooze === 'object') setActionSnooze(data.actionSnooze)
-      setExpenses(data.expenses.map(withCats)); setBudget(Math.max(0, Number(data.budget) || 0))
+      const old = { history, reminders, expenses, budget, flows, actionSnooze,
+        settings: { big, autoSpeak, voiceRate, reduceMotion, highContrast, vibrate, profile, profileNames, theme } }
+      setHistory(saneHistory(data.history).slice(0, 30)); setReminders(saneReminders(data.reminders))
+      if (Array.isArray(data.flows)) setFlows(data.flows.filter(x => x && x.from && x.to).slice(0, 90))
+      if (data.actionSnooze && typeof data.actionSnooze === 'object' && !Array.isArray(data.actionSnooze)) setActionSnooze(data.actionSnooze)
+      setExpenses(saneExpenses(data.expenses)); setBudget(Math.max(0, Number(data.budget) || 0))
       if (data.settings) { const st=data.settings
         if (typeof st.big==='boolean') setBig(st.big)
         if (typeof st.autoSpeak==='boolean') setAutoSpeak(st.autoSpeak)
@@ -566,7 +602,10 @@ export default function App() {
         if (st.profileNames) setProfileNames(n=>({ ...n, ...migrateProfileNames(st.profileNames) }))
         if (['system','light','dark'].includes(st.theme)) setTheme(st.theme) }
       toast.success('Backup restored on this device.', { action: { label: 'Undo', onClick: () => {
-        setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget); setFlows(old.flows || []); setActionSnooze(old.actionSnooze || {}) } } })
+        setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget); setFlows(old.flows || []); setActionSnooze(old.actionSnooze || {})
+        const os = old.settings; setBig(os.big); setAutoSpeak(os.autoSpeak); setVoiceRate(os.voiceRate)
+        setReduceMotion(os.reduceMotion); setHighContrast(os.highContrast); setVibrate(os.vibrate)
+        setProfile(os.profile); setProfileNames(os.profileNames); setTheme(os.theme) } } })
     } catch { toast.error('That file is not a valid PlainSight backup. Your data was not changed.') }
   }
   const priceFlags = expenses.flatMap(e => e.items.map(it => {
@@ -576,8 +615,10 @@ export default function App() {
     if (!hist.length) return null
     const med = hist[Math.floor(hist.length/2)]
     return it.price > med * 1.3 ? { name: it.name, price: it.price, med, store: e.store } : null
-  })).filter(Boolean)
-  const weekTotal = (from, to) => expenses.filter(e => { const d = (Date.now() - new Date(e.date+'T00:00:00'))/864e5; return d >= from && d < to }).reduce((a,e)=>a+e.total,0)
+  })).filter(Boolean).filter((f, i, a) => a.findIndex(x => x.name === f.name && x.price === f.price && x.store === f.store) === i).slice(0, 5)
+  const weekTotal = (from, to) => expenses.filter(e => {
+    const d = Math.round((new Date(localDateStr() + 'T00:00:00') - new Date(e.date + 'T00:00:00')) / 864e5)
+    return d >= from && d < to }).reduce((a, e) => a + e.total, 0)
   /* Round 15: search searches CONTENT, not navigation. The index is the user's
      own data: reading history, expense records, reminders, schedule, debt ledger.
      Screen navigation stays with the navbar/tab bar and never appears in results. */
@@ -610,20 +651,21 @@ export default function App() {
     setPalette(false); setSearchQ('')
     if (en.kind === 'history') {
       const h = history.find(x => x.id === en.id)
-      const sm = SAMPLES.find(x => x.mode === h?.mode)
+      const sm = SAMPLES.find(x => x.id === h?.sampleId) || SAMPLES.find(x => x.mode === h?.mode)
       goPage('baca'); if (sm) setTimeout(() => pickSample(sm), 60)
       return
     }
     if (en.kind === 'expense') { setCatFilter('All'); setExpQuery(''); goPage('pengeluaran') }
     else { setProfileFilter('All'); goPage('pengingat') }
     setHighlight({ kind: en.kind, id: en.id })
-    setTimeout(() => document.getElementById(`${en.kind}-${en.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
+    setTimeout(() => document.getElementById(`${en.kind}-${en.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350)
     clearTimeout(highlightTimer.current)
     highlightTimer.current = setTimeout(() => setHighlight(null), 3200)
   }
   const markText = text => {
     const t = searchTokens[0]; if (!t) return text
-    const i = normSearch(text).indexOf(t); if (i < 0) return text
+    const n = normSearch(text); if (n.length !== String(text).length) return text
+    const i = n.indexOf(t); if (i < 0) return text
     return <>{text.slice(0, i)}<mark>{text.slice(i, i + t.length)}</mark>{text.slice(i + t.length)}</>
   }
   const [greetText, greetIcon] = greeting()
@@ -677,9 +719,9 @@ export default function App() {
   }
   /* Round 19: combined insights — a rule engine reads every sub-project's data
      and concludes things no single screen can show. */
-  const daysLeft = due => due ? Math.ceil((new Date(due + 'T00:00:00') - new Date(new Date().toISOString().slice(0,10) + 'T00:00:00')) / 864e5) : null
+  const daysLeft = due => due ? Math.round((new Date(due + 'T00:00:00') - new Date(localDateStr() + 'T00:00:00')) / 864e5) : null
   const dueSoon = activeRem.filter(r => r.due).sort((a,b) => a.due.localeCompare(b.due))
-  const monthNow = new Date().toISOString().slice(0,7)
+  const monthNow = localDateStr().slice(0, 7)
   const monthSpent = expenses.filter(e => e.date.startsWith(monthNow)).reduce((a,e)=>a+e.total,0)
   const flowPairs = derivedFlows.reduce((a,f) => { const k = f.from + '→' + f.to; a[k] = (a[k]||0)+1; return a }, {})
   const topPair = Object.entries(flowPairs).sort((a,b)=>b[1]-a[1])[0]
@@ -797,8 +839,11 @@ export default function App() {
   }
   const finishAction = a => {
     if (!a.remId) return
-    setReminders(rs => rs.map(r => r.id === a.remId ? { ...r, done: true } : r))
-    toast.success('Done: ' + a.title, { action: { label: 'Undo', onClick: () => setReminders(rs => rs.map(r => r.id === a.remId ? { ...r, done: false } : r)) } })
+    const before = reminders.find(r => r.id === a.remId)
+    setReminders(rs => rs.map(r => r.id === a.remId
+      ? { ...r, done: true, checklist: (r.checklist || []).map(c => ({ ...c, done: true })) } : r))
+    toast.success('Done: ' + a.title, { action: { label: 'Undo', onClick: () =>
+      setReminders(rs => rs.map(r => r.id === a.remId && before ? before : r)) } })
   }
   const ecoSummaryText = sub => `${sub.name}. ${sub.desc} ${ecoMetrics[sub.id].map(([v, l]) => `${l}: ${v}`).join('. ')}. Incoming flows: ${sub.masuk.join(', ')}. Outgoing flows to: ${sub.keluar.join(', ')}.`
 
@@ -948,7 +993,7 @@ export default function App() {
               <div><strong>{rp(expenses.reduce((a,e)=>a+e.total,0))}</strong><span>total expenses recorded automatically</span></div>
               <div><strong>{reminders.filter(r=>!r.done).length}</strong><span>unfinished reminders</span></div>
               <button className="fix" onClick={() => {
-                const today = new Date().toISOString().slice(0,10)
+                const today = localDateStr()
                 const due = reminders.filter(r=>!r.done && r.due && r.due <= today)
                 const spent = expenses.filter(e=>e.date===today).reduce((a,e)=>a+e.total,0)
                 speak(`Today. ${due.length ? due.length+' reminder'+(due.length===1?'':'s')+' due or overdue: '+due.map(r=>r.label).join(', ')+'.' : 'No reminders are due today.'} Expenses recorded today: ${spent.toLocaleString('en-US')} rupiah. Total expenses: ${expenses.reduce((a,e)=>a+e.total,0).toLocaleString('en-US')} rupiah, and there are ${reminders.filter(r=>!r.done).length} unfinished reminders.`)
@@ -1005,7 +1050,7 @@ export default function App() {
 
           {stage === 4 && photo && !sample && (
             <section className="card result rise" style={{'--c':m.color}} aria-live="polite">
-              <h2 tabIndex={-1} ref={el=>el&&el.focus({preventScroll:true})}>Photo ready, local model not connected yet</h2>
+              <h2 tabIndex={-1} ref={el=>{if(el&&el.dataset.run!=scanRun){el.dataset.run=scanRun;el.focus({preventScroll:true})}}}>Photo ready, local model not connected yet</h2>
               <p className="body">VisionPsy2 is not running in this public demo, so your photo is <strong>not</strong> sent anywhere and no result is made up. The local pipeline in the repository reads this photo on the device during the 11–17 January 2027 build window.</p>
               <p className="body">To see the full automatic detection flow now, try a sample above. Or retake the photo brighter and sharper.</p>
               <button className="primary" onClick={()=>pickSample(SAMPLES[4])}><Icon name="eye"/>See a Sample Receipt Detection</button>
@@ -1015,7 +1060,7 @@ export default function App() {
             <div aria-live="polite">
               <section className="card result rise" style={{ '--c': m.color }}>
                 {detected && <p className="detect-banner">Detected: <strong>{MODES[detected.mode].label}</strong> · {detected.confidence}% confidence</p>}
-                <h2 tabIndex={-1} ref={el=>el&&stage===4&&el.focus({preventScroll:true})}>Simple explanation</h2>
+                <h2 tabIndex={-1} ref={el=>{if(el&&stage===4&&el.dataset.run!=scanRun){el.dataset.run=scanRun;el.focus({preventScroll:true})}}}>Simple explanation</h2>
                 <p className="explain">{sample.explanation}</p>
                 <button className="primary" onClick={() => speak(sample.explanation)}>
                   <Volume2Icon size={30} />{speaking ? 'Stop' : 'Listen to the Explanation'}
@@ -1056,7 +1101,7 @@ export default function App() {
                       {autoResult.kind === 'expense' ? 'View Expense Records' : 'View Reminders'}
                     </button>
                     <button className="ghost wide" onClick={() => dz.open()}><CameraIcon size={26} />Scan Another Document</button>
-                    <button className="ghost wide" onClick={() => undoAuto(autoResult)}>Undo Automatic Record</button>
+                    {autoResult.status !== 'duplicate' && <button className="ghost wide" onClick={() => undoAuto(autoResult)}>Undo Automatic Record</button>}
                   </div>
                 )}
                 {autoResult?.status === 'undone' && (
@@ -1233,10 +1278,10 @@ export default function App() {
                 <input type="number" inputMode="numeric" min="0" step="50000" value={budget||''} placeholder="e.g. 1500000"
                   onChange={e=>setBudget(Math.max(0,Number(e.target.value)||0))} aria-label="Monthly shopping budget in rupiah" />
               </label>
-              {budget>0&&(()=>{const latestMonth=Object.keys(byMonth).sort().reverse()[0];const total=byMonth[latestMonth]||0;const pct=Math.min(100,Math.round(total/budget*100));
-                return <div className="budgetbar" role="img" aria-label={`${pct} percent of the budget used`}>
-                  <span className="bar-track"><span className={`bar ${pct>=90?'over':''}`} style={{width:pct+'%'}}/></span>
-                  <p className="note">Used {rp(total)} of {rp(budget)} ({pct}%). {total>budget?'Already over budget.':rp(budget-total)+' left.'}</p></div>})()}
+              {budget>0&&(()=>{const total=monthSpent;const pct=Math.round(total/budget*100);const barPct=Math.min(100,pct);
+                return <div className="budgetbar" role="img" aria-label={`${pct} percent of this month's budget used`}>
+                  <span className="bar-track"><span className={`bar ${pct>=90?'over':''}`} style={{width:barPct+'%'}}/></span>
+                  <p className="note">This month used {rp(total)} of {rp(budget)} ({pct}%). {total>budget?'Already over budget.':rp(budget-total)+' left.'}</p></div>})()}
               <h3>By category</h3>
               <div className="chart" role="img" aria-label={'Expense chart by category: '+Object.entries(byCat).map(([k,v])=>k+' '+rp(v)).join(', ')}>
                 {Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>(
@@ -1266,6 +1311,8 @@ export default function App() {
               <button className="primary" onClick={exportCsv}><Icon name="download" />Download Expense CSV</button>
               </div>
             </details>
+            {!!expenses.length && !shownExpenses.length &&
+              <p className="lead">No records match this filter or search. <button className="fix" onClick={() => { setCatFilter('All'); setExpQuery('') }}>Show all records</button></p>}
             {shownExpenses.map(e => (
               <article id={`expense-${e.id}`} className={`card rise ${highlight?.kind==='expense'&&highlight.id===e.id?'found':''}`} key={e.id}>
                 <div className="row">
@@ -1295,8 +1342,8 @@ export default function App() {
             <button className="ghost wide" onClick={()=>{
               const price=Math.max(0,Number(manual.price)||0)
               if(!manual.name.trim()||!price){toast.error('Enter the item name and price first.');return}
-              const today=new Date().toISOString().slice(0,10)
-              setExpenses(x=>[withCats({id:Date.now(),date:today,store:manual.store.trim()||'Manual entry',total:price,source:'manual-fallback',items:[{name:manual.name.trim(),price}]}),...x])
+              const today=localDateStr()
+              setExpenses(x=>[withCats({id:uid(),date:today,store:manual.store.trim()||'Manual entry',total:price,source:'manual-fallback',items:[{name:manual.name.trim(),price}]}),...x])
               setManual({name:'',price:'',store:'Manual entry'});toast.success('Fallback expense saved on this device.')
             }}><Icon name="wallet" size={24}/>Save Manual Fallback</button>
           </details>
@@ -1311,7 +1358,7 @@ export default function App() {
             <article id={`history-${h.id}`} className="card row" key={h.id}>
               <span className="modeicon" style={{ '--c': MODES[h.mode].color, '--soft': MODES[h.mode].soft }}><Icon name={MODES[h.mode].icon} /></span>
               <div className="grow"><strong>{h.title}</strong><p className="note">{h.when}</p></div>
-              <button className="fix" onClick={()=>{const sm=SAMPLES.find(x=>x.mode===h.mode);goPage('baca');if(sm)setTimeout(()=>pickSample(sm),50)}}><Icon name="eye" size={24}/>Open again</button>
+              <button className="fix" onClick={()=>{const sm=SAMPLES.find(x=>x.id===h.sampleId)||SAMPLES.find(x=>x.mode===h.mode);goPage('baca');if(sm)setTimeout(()=>pickSample(sm),50)}}><Icon name="eye" size={24}/>Open again</button>
             </article>
           ))}
           {!history.length && <section className="card auto-empty rise"><div className="grow"><h2>No readings yet</h2><p className="body">Scan a document or tap a sample. Every finished reading is saved here automatically.</p><button className="primary" onClick={() => goPage('baca')}>Go to Read</button></div></section>}
@@ -1343,6 +1390,8 @@ export default function App() {
               <button className="fix danger" aria-label={`Delete reminder ${r.label}`} onClick={() => { const old=reminders; setReminders(reminders.filter(x=>x.id!==r.id)); toast('Reminder deleted.',{action:{label:'Undo',onClick:()=>setReminders(old)}}) }}>Delete</button>
             </article>
           ))}
+          {!!reminders.length && !reminders.some(r=>profileFilter==='All'||(r.profile||'Me')===profileFilter) &&
+            <p className="lead">No reminders for {pname(profileFilter)}. <button className="fix" onClick={() => setProfileFilter('All')}>Show everyone</button></p>}
           {!!reminders.filter(r=>r.done).length && <button className="ghost wide" onClick={()=>{const old=reminders;setReminders(reminders.filter(r=>!r.done));toast('Finished reminders cleared.',{action:{label:'Undo',onClick:()=>setReminders(old)}})}}>Clear Finished ({reminders.filter(r=>r.done).length})</button>}
           {!reminders.length && <section className="card auto-empty rise"><div className="grow"><h2>No reminders yet</h2><p className="body">Scan a letter, announcement, homework note, or medicine label. Its reminder and checklist are created automatically.</p><button className="primary" onClick={() => goPage('baca')}>Scan a Document</button></div></section>}
         </>}
@@ -1459,9 +1508,9 @@ export default function App() {
       <footer><p>PlainSight · read on this device · demo samples are fictional</p></footer>
       </div></div>
 
-      {page !== 'baca' && <button className="fab" aria-label="Photograph a label or document" onClick={() => { goPage('baca'); setTimeout(() => dz.open(), 60) }}><CameraIcon size={32} /></button>}
+      {(page !== 'baca' || ecoRoom) && <button className="fab" aria-label="Photograph a label or document" onClick={() => { setEcoRoom(null); goPage('baca'); setTimeout(() => dz.open(), 60) }}><CameraIcon size={32} /></button>}
       <Command.Dialog open={palette} onOpenChange={o => { setPalette(o); if (!o) setSearchQ('') }} label="Search PlainSight records" className="palette" shouldFilter={false}>
-        <Command.Input placeholder="Search content: rice, Mrs. Rina, medicine, clinic…" autoFocus value={searchQ} onValueChange={setSearchQ} />
+        <Command.Input placeholder="Search content: rice, Mrs. Rose, medicine, clinic…" autoFocus value={searchQ} onValueChange={setSearchQ} />
         <p className="palette-note">Searches the content of your history, expense records, reminders, schedule, and debt ledger. To switch screens, use the menu below.</p>
         <Command.List>
           {searchTokens.length > 0 && (
@@ -1505,7 +1554,7 @@ export default function App() {
             <Dialog.Description className="note">Reading history, expense records, reminders, and budget on this device are deleted. Text, voice, and profile settings stay. Afterwards it can still be undone from the notification.</Dialog.Description>
             <button className="primary danger-primary" onClick={() => {
               const old = { history, reminders, expenses, budget, flows, actionSnooze }
-              setHistory([]); setReminders([]); setExpenses([]); setBudget(0); setFlows([]); setWipeOpen(false)
+              setHistory([]); setReminders([]); setExpenses([]); setBudget(0); setFlows([]); setActionSnooze({}); setAutoResult(null); setWipeOpen(false)
               toast('All data deleted from this device.', { action: { label: 'Undo', onClick: () => { setHistory(old.history); setReminders(old.reminders); setExpenses(old.expenses); setBudget(old.budget); setFlows(old.flows || []); setActionSnooze(old.actionSnooze || {}) } } })
             }}><Icon name="trash" size={26} />Yes, Delete All Data</button>
             <Dialog.Close asChild><button className="ghost wide">Cancel, Keep My Data</button></Dialog.Close>
@@ -1518,9 +1567,17 @@ export default function App() {
             <Dialog.Title className="drawer-title">Correct {editIdx !== null ? fields[editIdx]?.k : ''}</Dialog.Title><Dialog.Description className="note">Your correction is marked, the automatic record is updated too, and the model's original answer is not changed.</Dialog.Description>
             <input className="search" autoFocus value={editVal} onChange={e => setEditVal(e.target.value)} aria-label="Corrected value" />
             <button className="primary" onClick={() => {
+              if (!editVal.trim()) { toast.error('The correction cannot be empty.'); return }
               const field = fields[editIdx]
               setFields(fields.map((f, i) => i === editIdx ? { ...f, v: editVal, amount: undefined } : f))
               setCorrected(c => ({ ...c, [editIdx]: true })); setEditIdx(null)
+              if (autoResult?.kind === 'reminder' && autoResult.status !== 'undone' && field?.v) {
+                setReminders(x => x.map(r => r.id !== autoResult.id ? r : {
+                  ...r,
+                  label: r.label.includes(field.v) ? r.label.split(field.v).join(editVal.trim()) : r.label,
+                  detail: r.detail.includes(field.v) ? r.detail.split(field.v).join(editVal.trim()) : r.detail,
+                }))
+              }
               if (autoResult?.kind === 'expense' && autoResult.status !== 'undone') {
                 const amount = Number(editVal.replace(/[^0-9]/g, ''))
                 setExpenses(x => x.map(e => e.id !== autoResult.id ? e : {

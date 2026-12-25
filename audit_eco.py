@@ -88,7 +88,7 @@ def run(pw, name, viewport):
     print(name, "flow feed visible OK")
     # Debt book for Business, STNK for Civic, medicine for Health
     scan(page, "Sample Debt Book"); page.wait_for_selector("text=Reminder created automatically")
-    scan(page, "Sample STNK"); page.wait_for_selector("text=Reminder created automatically")
+    scan(page, "Sample Vehicle Registration"); page.wait_for_selector("text=Reminder created automatically")
     data2 = page.evaluate("""() => ({
       flows: JSON.parse(localStorage.getItem('ps-flows') || '[]'),
       reminders: JSON.parse(localStorage.getItem('ps-reminders') || '[]') })""")
@@ -121,7 +121,7 @@ def run(pw, name, viewport):
     # Search finds Learn content under its own group
     page.locator(".nav button[aria-label='Records']").click(); page.wait_for_timeout(680)
     page.get_by_role("button", name="Search all your records").click(); page.wait_for_timeout(500)
-    page.get_by_placeholder("Search content: rice, Mrs. Rina, medicine, clinic…").fill("homework")
+    page.get_by_placeholder("Search content: rice, Mrs. Rose, medicine, clinic…").fill("homework")
     page.wait_for_timeout(600)
     assert page.get_by_text("Homework checklist", exact=False).count() >= 1
     assert page.get_by_text("Learn (", exact=False).count() >= 1

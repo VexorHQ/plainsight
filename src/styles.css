@@ -2987,3 +2987,127 @@ details.catfix{transition:transform .25s var(--ease-spring);animation:fieldin .4
 .app.reduce-motion details.catfix,.app.reduce-motion .grow{animation:none!important}
 summary{gap:10px}
 .catfix summary{padding-right:2px}
+
+/* ===== Ronde 34: detail bergerak elegan berlapis (permintaan Junes) =====
+   Gerak ambient kecil, lambat, satu kurva sinus halus untuk semua:
+   cubic-bezier(.37,0,.63,1) = ease-in-out sine, alternate infinite,
+   hanya transform/opacity (compositor), amplitudo kecil agar teks yang
+   sedang dibaca tidak ikut bergerak. Reduced-motion mematikan semua. */
+:root{--ease-sine:cubic-bezier(.37,0,.63,1)}
+/* 1. Cahaya latar bernapas: dua veil brass/ink melayang sangat lambat */
+.maincol{position:relative}
+.maincol::after{content:"";position:fixed;inset:-12% -6%;pointer-events:none;z-index:0;
+  background:radial-gradient(560px 380px at 86% 6%,rgba(201,185,143,.20),transparent 65%),
+             radial-gradient(640px 460px at 4% 88%,rgba(56,81,138,.13),transparent 65%);
+  animation:veildrift 22s var(--ease-sine) infinite alternate}
+@keyframes veildrift{from{transform:translate3d(-14px,-8px,0) scale(1);opacity:.75}
+  to{transform:translate3d(16px,12px,0) scale(1.05);opacity:1}}
+.maincol>*:not(.topbar):not(.appbar){position:relative;z-index:1}
+.topbar,.appbar{z-index:20}
+/* 2. Mata logo melirik pelan, matahari logo berputar sangat lambat */
+.logo-pupil{animation:pupilwander 7s var(--ease-sine) infinite alternate;transform-origin:center;transform-box:fill-box}
+@keyframes pupilwander{from{transform:translate(-1.3px,.6px)}to{transform:translate(1.6px,-.8px)}}
+.logo-sun{animation:sunspin 26s linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes sunspin{to{transform:rotate(360deg)}}
+/* 3. Matahari hero mengorbit kecil + struk bergoyang berlawanan fase */
+/* 4. Garis brass judul bagian: segmen cahaya berjalan bolak-balik */
+.section-title{position:relative;padding-bottom:7px}
+.section-title::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:64px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,#A98A54,#C9B98F,transparent);
+  animation:titletravel 5.5s var(--ease-sine) infinite alternate}
+@keyframes titletravel{from{transform:translateX(0) scaleX(.72);opacity:.55}
+  to{transform:translateX(46px) scaleX(1.12);opacity:1}}
+/* 5. Ikon ekosistem + mode mengambang bergiliran (stagger fase) */
+.eco-card .eco-ic,.eco-room-hero .eco-ic{animation:iconbob 4.6s var(--ease-sine) infinite alternate}
+.eco-grid>*:nth-child(2) .eco-ic{animation-delay:-1.1s}
+.eco-grid>*:nth-child(3) .eco-ic{animation-delay:-2.2s}
+.eco-grid>*:nth-child(4) .eco-ic{animation-delay:-.6s}
+.eco-grid>*:nth-child(5) .eco-ic{animation-delay:-1.7s}
+.eco-grid>*:nth-child(6) .eco-ic{animation-delay:-2.8s}
+.eco-grid>*:nth-child(7) .eco-ic{animation-delay:-3.4s}
+.modeicon{animation:iconbob 4.2s var(--ease-sine) infinite alternate}
+@keyframes iconbob{from{transform:translateY(0) rotate(0deg)}
+  to{transform:translateY(-4px) rotate(-3deg)}}
+@media(hover:hover) and (pointer:fine){
+  .eco-card:hover .eco-ic{animation-play-state:paused}}
+/* 6. Chip contoh: ikonnya ikut mengambang, fase bergeser per chip */
+.chips.examples .chip svg{animation:chipbob 3.9s var(--ease-sine) infinite alternate}
+.chips.examples .chip:nth-child(2) svg{animation-delay:-.9s}
+.chips.examples .chip:nth-child(3) svg{animation-delay:-1.8s}
+.chips.examples .chip:nth-child(4) svg{animation-delay:-2.7s}
+.chips.examples .chip:nth-child(5) svg{animation-delay:-1.3s}
+.chips.examples .chip:nth-child(6) svg{animation-delay:-3.1s}
+@keyframes chipbob{from{transform:translateY(0)}to{transform:translateY(-2.5px)}}
+/* 7. Titik hidup berdenyut + cincin mengembang (eco-live, screenhead) */
+.screenhead-dot,.eco-live .dot,.dot.live{animation:livepulse 2.6s var(--ease-sine) infinite alternate}
+@keyframes livepulse{from{transform:scale(1);opacity:.75}to{transform:scale(1.45);opacity:1}}
+/* 8. Panah aliran data berjalan + chip IO bergoyang halus */
+.io-arrow{animation:ioflow 2.4s var(--ease-sine) infinite alternate;display:inline-block}
+@keyframes ioflow{from{transform:translateX(-2px);opacity:.6}to{transform:translateX(3px);opacity:1}}
+.io-chip{animation:chipbob 4.4s var(--ease-sine) infinite alternate}
+/* 9. Rivet berlian sudut scanner berputar bernapas */
+.corner::after{animation:rivetspin 6s var(--ease-sine) infinite alternate}
+@keyframes rivetspin{from{transform:rotate(45deg) scale(1);opacity:.8}
+  to{transform:rotate(135deg) scale(1.25);opacity:1}}
+/* 10. Kilau berjalan di hero pengeluaran + banner deteksi */
+.expense-hero{position:relative;overflow:hidden}
+.expense-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(201,185,143,.20) 50%,transparent 62%);
+  transform:translateX(-130%);animation:herosheen 9s var(--ease-sine) infinite alternate}
+@keyframes herosheen{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
+.detect-banner svg{animation:chipbob 3.4s var(--ease-sine) infinite alternate}
+/* 11. Ujung bar grafik: titik brass berdenyut di kepala bar */
+.bar::before{content:"";position:absolute;right:2px;top:50%;width:7px;height:7px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFF6DE,#A98A54);
+  transform:translateY(-50%);animation:barhead 2.8s var(--ease-sine) infinite alternate;z-index:1}
+@keyframes barhead{from{transform:translateY(-50%) scale(.8);opacity:.7}
+  to{transform:translateY(-50%) scale(1.3);opacity:1}}
+/* 12. FAB: halo cincin mengembang memudar, berlapis di bawah tombol */
+.fab::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  border:1.5px solid rgba(169,138,84,.65);animation:fabhalo 3.6s var(--ease-sine) infinite}
+@keyframes fabhalo{0%{transform:scale(1);opacity:.75}85%{transform:scale(1.42);opacity:0}100%{transform:scale(1.45);opacity:0}}
+/* 13. Hairline brass headbar: segmen cahaya menyapu pelan */
+.topbar,.appbar{position:relative}
+.topbar::after,.appbar::after{content:"";position:absolute;left:0;bottom:-1px;height:1.5px;width:38%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(169,138,84,.85),transparent);
+  animation:hairline 9s var(--ease-sine) infinite alternate}
+@keyframes hairline{from{transform:translateX(-110%);opacity:.35}to{transform:translateX(270%);opacity:.9}}
+/* 14. Angka glance + skor prioritas bernapas sangat kecil */
+.glance strong,.eco-score b{animation:numbreathe 5s var(--ease-sine) infinite alternate;display:inline-block}
+@keyframes numbreathe{from{transform:scale(1)}to{transform:scale(1.025)}}
+/* 15. Cek otomatis + ikon trust + preview setting bergoyang lembut */
+.auto-check svg,.trust svg{animation:swaysoft 4.8s var(--ease-sine) infinite alternate}
+.setting-preview svg{animation:chipbob 4s var(--ease-sine) infinite alternate}
+@keyframes swaysoft{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+/* 16. Langkah 1-2-3: cakram nomor bernapas bergiliran sesudah masuk */
+.autoflow li>span:first-child{animation:steppop2 .55s var(--ease-spring) backwards,
+  stepbreathe 4.4s var(--ease-sine) 1s infinite alternate}
+.autoflow li:nth-child(2)>span:first-child{animation-delay:120ms,1.5s}
+.autoflow li:nth-child(3)>span:first-child{animation-delay:240ms,2s}
+@keyframes stepbreathe{from{transform:scale(1)}to{transform:scale(1.09)}}
+/* Reduced motion: semua detail bergerak ronde 34 mati, isi tetap utuh */
+@media(prefers-reduced-motion:reduce){
+  .maincol::after,.logo-pupil,.logo-sun,.hero-sun,.section-title::after,
+  .eco-card .eco-ic,.eco-room-hero .eco-ic,.modeicon,.chips.examples .chip svg,
+  .screenhead-dot,.eco-live .dot,.io-arrow,.io-chip,.corner::after,
+  .expense-hero::after,.detect-banner svg,.bar::before,.fab::after,
+  .topbar::after,.appbar::after,.glance strong,.eco-score b,
+  .auto-check svg,.trust svg,.setting-preview svg,.autoflow li>span:first-child{
+    animation:none!important}
+  .maincol::after,.fab::after,.expense-hero::after{display:none}
+}
+.app.reduce-motion .maincol::after,.app.reduce-motion .fab::after,
+.app.reduce-motion .expense-hero::after{display:none}
+.app.reduce-motion .logo-pupil,.app.reduce-motion .logo-sun,
+.app.reduce-motion .hero-sun,.app.reduce-motion .section-title::after,
+.app.reduce-motion .eco-card .eco-ic,.app.reduce-motion .modeicon,
+.app.reduce-motion .chips.examples .chip svg,.app.reduce-motion .io-arrow,
+.app.reduce-motion .corner::after,.app.reduce-motion .bar::before,
+.app.reduce-motion .topbar::after,.app.reduce-motion .appbar::after,
+.app.reduce-motion .glance strong,.app.reduce-motion .eco-score b,
+.app.reduce-motion .auto-check svg,.app.reduce-motion .trust svg{
+  animation:none!important}
+/* Ronde 34 bugfix: glance figures on their own line (was "Rp116,500total"),
+   confetti/trail respect the in-app reduce-motion setting too. */
+.glance strong{display:block}
+.app.reduce-motion .border-trail{display:none}
