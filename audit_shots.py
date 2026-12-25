@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Visual + flow audit of PlainSight on desktop and mobile (English UI,
-icon-only navbar: inactive tabs show the icon only, the active tab shows
-icon + name; navigation clicks go through aria-label)."""
+name-under-icon navbar: inactive tabs show the icon only, the active tab
+shows the name below its icon; navigation clicks go through aria-label)."""
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 
@@ -45,28 +45,37 @@ def nav_state(page):
       return {
         labels: btns.map(b => b.getAttribute('aria-label')),
         current: btns.filter(b => b.getAttribute('aria-current') === 'page').map(b => b.getAttribute('aria-label')),
-        labelWidths: btns.map(b => Math.round(b.querySelector('.nav-lb').getBoundingClientRect().width)),
+        labelOpacity: btns.map(b => +getComputedStyle(b.querySelector('.nav-lb')).opacity),
+        labelBelow: btns.map(b => { const ic = b.querySelector('.nav-ic').getBoundingClientRect();
+          const lb = b.querySelector('.nav-lb').getBoundingClientRect();
+          return Math.round((lb.top - ic.bottom) * 10) / 10; }),
+        btnSizes: btns.map(b => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]),
         badge: document.querySelector('.navbadge')?.textContent || null,
         indicator: ind ? ind.style.transform + '|' + ind.style.width : null,
       };
     }""")
 
 def nav_tour(page, name):
-    """15 tab switches: indicator must move, only the active label shows."""
+    """15 tab switches: indicator must move, only the active name shows, under its icon."""
     seen = set()
     for i in range(15):
         target = NAV[(i + 1) % len(NAV)]
         page.locator(f".nav button[aria-label='{target}']").click()
-        page.wait_for_timeout(680)
+        page.wait_for_function(
+            "t => +getComputedStyle(document.querySelector(`.nav button[aria-label='${t}'] .nav-lb`)).opacity > 0.95",
+            arg=target, timeout=5000)
         st = nav_state(page)
         assert st["labels"] == NAV, st
         assert st["current"] == [target], st
-        widths = dict(zip(st["labels"], st["labelWidths"]))
-        assert widths[target] > 20, (target, widths)          # active: icon + name
-        assert all(w <= 1 for lb, w in widths.items() if lb != target), widths  # others: icon only
+        opacity = dict(zip(st["labels"], st["labelOpacity"]))
+        assert opacity[target] > 0.95, (target, opacity)       # active: name visible
+        assert all(o <= 0.05 for lb, o in opacity.items() if lb != target), opacity  # others: icon only
+        below = dict(zip(st["labels"], st["labelBelow"]))
+        assert below[target] >= -1, (target, below)            # name sits below the icon
+        assert len({tuple(x) for x in st["btnSizes"]}) == 1, st["btnSizes"]  # fixed tab size, no shift
         seen.add(st["indicator"])
     assert len(seen) >= 5, seen  # indicator really travelled between tabs
-    print(name, "icon-only navbar 15 switches OK, indicator positions", len(seen))
+    print(name, "name-under-icon navbar 15 switches OK, indicator positions", len(seen))
 
 def run(pw, name, viewport):
     browser = pw.chromium.launch()

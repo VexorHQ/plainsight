@@ -22,7 +22,10 @@ SEEK = """async (target) => {
     const ir = ind.getBoundingClientRect(), br = btn.getBoundingClientRect();
     rows.push({t, ix: +ir.x.toFixed(1), iy: +ir.y.toFixed(1), iw: +ir.width.toFixed(1),
                bx: +br.x.toFixed(1), by: +br.y.toFixed(1), bw: +br.width.toFixed(1),
-               lw: +btn.querySelector('.nav-lb').getBoundingClientRect().width.toFixed(1)});
+               lw: +btn.querySelector('.nav-lb').getBoundingClientRect().width.toFixed(1),
+               below: +(btn.querySelector('.nav-lb').getBoundingClientRect().top -
+                        btn.querySelector('.nav-ic').getBoundingClientRect().bottom).toFixed(1),
+               lop: +getComputedStyle(btn.querySelector('.nav-lb')).opacity});
   }
   anims.forEach(a => { try { a.finish(); } catch {} });
   return rows;
@@ -51,8 +54,8 @@ def run(pw, name, viewport, targets):
         width_sync = max(abs(r["iw"] - r["bw"]) for r in rows)
         print(f"{name} -> {target}: monotonic={mono} maxStep/meanStep={ratio:.2f} "
               f"finalAlignErr={align:.1f}px widthSyncErr={width_sync:.1f}px "
-              f"labelEnd={last['lw']} steps={[round(s,1) for s in steps]}")
-        ok = ok and mono and ratio < 2.6 and align < 1.5
+              f"labelW={last['lw']} labelBelowIcon={last['below']}px labelOpacity={last['lop']} steps={[round(s,1) for s in steps]}")
+        ok = ok and mono and ratio < 2.6 and align < 1.5 and last['below'] >= -1 and last['lop'] > 0.95
     browser.close()
     return ok
 

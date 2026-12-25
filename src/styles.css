@@ -2566,3 +2566,206 @@ h1{font-size:clamp(25px,3.2vw,33px)}
 /* Tombol utama: permukaan taktil halus */
 .primary,.hero-cta{background-image:var(--grain),linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%);
   background-size:180px 180px,auto;background-blend-mode:soft-light,normal}
+
+/* ===== Round 32: name under the icon =====
+   Junes: put the navbar name below its icon. Every tab now keeps one fixed
+   size (mobile: five equal tabs; desktop: one 84px rail button) with the
+   label slot reserved under the icon, so the name appearing never expands
+   the tab or shifts its neighbours. Motion is transform + opacity only:
+   the active name rises/fades in under the icon, the icon glides up to
+   make room (inactive icons sit centred via translateY), and the ivory
+   indicator FLIPs to the active button's exact box. All share the round-29
+   340ms duration + easing, so the whole move settles together. */
+.nav button{flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.nav-lb{display:block;max-width:none;height:16px;margin-left:0;overflow:visible;
+  font-size:13px;line-height:16px;opacity:0;transform:translateY(5px) scale(.92);
+  transition:opacity .18s ease,transform var(--nav-dur) var(--nav-ease)}
+.nav button.on .nav-lb{max-width:none;margin-left:0;opacity:1;transform:none;
+  transition:opacity .2s ease .07s,transform var(--nav-dur) var(--nav-ease)}
+.nav button:not(.on) .nav-ic{transform:translateY(9.5px)}
+.nav button.on .nav-ic{transform:translateY(0) scale(1.08)}
+.navbadge{position:absolute;top:5px;right:5px;margin:0;z-index:2}
+.app.big .nav-lb{font-size:14px}
+@media(hover:hover) and (pointer:fine){
+  .nav button:not(.on):hover .nav-ic{transform:translateY(9.5px) scale(1.06)}
+}
+@media(min-width:721px){
+  .nav button{width:84px;min-width:84px;min-height:62px;padding:7px 4px 6px;border-radius:16px}
+  .nav-indicator{border-radius:16px}
+}
+@media(max-width:720px){
+  .nav button{flex:1 1 0;min-height:58px;padding:6px 2px 5px;border-radius:16px;
+    transition:color .2s ease,background-color .2s ease,transform .15s ease-out}
+  .nav button.on{flex:1 1 0}
+  .nav-lb{font-size:12.5px}
+  .app.big .nav-lb{font-size:13.5px}
+  .nav-indicator{border-radius:16px}
+  .navbadge{top:4px;right:4px}
+  .nav button.on .navbadge{position:absolute;margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .nav-lb,.nav button,.nav-ic{transition:none!important}
+}
+.app.reduce-motion .nav-lb,.app.reduce-motion .nav button,.app.reduce-motion .nav-ic{transition:none!important}
+
+/* ===== Round 32b: premium scanner frame + modern detail pass =====
+   Junes: the scanner frame was a basic dashed line, and every detail on
+   every page must be modern — no basic shapes left. The scan stage is now
+   a precision optical tray: ink-navy bezel ring, brass hairlines, ruler
+   ticks on all four edges, stepped multi-layer corner brackets with a
+   brass inner bracket and diamond rivet, and a layered scan beam. The
+   same pass replaces every remaining basic detail: dashed/dotted rules,
+   native checkboxes and select arrows, plain dots, plain progress bars,
+   plain summary markers and the plain demo pill. */
+
+/* --- Scanner: optical tray, no dashed border anywhere --- */
+.stage{border:0;border-radius:30px;
+  background-image:var(--grain),var(--linen),
+    radial-gradient(460px 260px at 50% -40px,rgba(169,138,84,.20),transparent 62%),
+    radial-gradient(560px 340px at 50% 118%,rgba(38,51,77,.14),transparent 64%),
+    linear-gradient(180deg,#FEFCF6,#F7F0E0 58%,#F1E8D4);
+  background-size:180px 180px,auto,auto,auto,auto;
+  background-blend-mode:soft-light,normal,normal,normal,normal;
+  box-shadow:inset 0 0 0 1px rgba(169,138,84,.65),
+    inset 0 0 0 7px #1B2740,
+    inset 0 0 0 8px rgba(169,138,84,.85),
+    inset 0 22px 44px rgba(27,39,64,.16),
+    inset 0 -18px 36px rgba(169,138,84,.14),
+    0 24px 48px rgba(27,39,64,.20)}
+.stage:hover{border-color:transparent;
+  box-shadow:inset 0 0 0 1px rgba(169,138,84,.8),
+    inset 0 0 0 7px #223154,
+    inset 0 0 0 8px rgba(201,185,143,.95),
+    inset 0 22px 44px rgba(27,39,64,.14),
+    inset 0 -18px 36px rgba(169,138,84,.16),
+    0 30px 56px rgba(27,39,64,.24)}
+/* Inner brass hairline + ruler ticks on all four edges */
+.stage::before{content:"";position:absolute;inset:15px;border-radius:20px;pointer-events:none;z-index:1;
+  border:1px solid rgba(169,138,84,.45);
+  box-shadow:inset 0 0 0 1px rgba(255,253,246,.55)}
+.stage::after{content:"";position:absolute;inset:15px;border-radius:20px;pointer-events:none;z-index:1;opacity:.55;
+  background:
+    repeating-linear-gradient(90deg,rgba(120,96,52,.75) 0 1px,transparent 1px 30px) top center/100% 8px no-repeat,
+    repeating-linear-gradient(90deg,rgba(120,96,52,.75) 0 1px,transparent 1px 30px) bottom center/100% 8px no-repeat,
+    repeating-linear-gradient(0deg,rgba(120,96,52,.75) 0 1px,transparent 1px 30px) left center/8px 100% no-repeat,
+    repeating-linear-gradient(0deg,rgba(120,96,52,.75) 0 1px,transparent 1px 30px) right center/8px 100% no-repeat}
+.app.theme-dark .stage{
+  background-image:var(--grain),
+    radial-gradient(460px 260px at 50% -40px,rgba(169,138,84,.22),transparent 62%),
+    linear-gradient(180deg,#171E2E,#101623 60%,#0C111D);
+  background-size:180px 180px,auto,auto;background-blend-mode:overlay,normal,normal;
+  box-shadow:inset 0 0 0 1px rgba(169,138,84,.7),
+    inset 0 0 0 7px #0A0F1A,
+    inset 0 0 0 8px rgba(169,138,84,.8),
+    inset 0 22px 44px rgba(0,0,0,.4),
+    0 24px 48px rgba(0,0,0,.45)}
+/* Stepped corner brackets: ink outer step, brass inner step, diamond rivet */
+.corner{width:56px;height:56px;border:0;border-radius:0;z-index:3;
+  background:linear-gradient(135deg,#33476B,#1B2740 62%,#121A2C);
+  filter:drop-shadow(0 5px 10px rgba(27,39,64,.38))}
+.corner.tl{top:19px;left:19px;border:0;border-radius:0;
+  clip-path:polygon(0 0,56px 0,56px 11px,21px 11px,21px 21px,11px 21px,11px 56px,0 56px)}
+.corner.tr{top:19px;right:19px;border:0;border-radius:0;
+  clip-path:polygon(0 0,56px 0,56px 56px,45px 56px,45px 21px,35px 21px,35px 11px,0 11px)}
+.corner.bl{bottom:19px;left:19px;border:0;border-radius:0;
+  clip-path:polygon(0 0,11px 0,11px 35px,21px 35px,21px 45px,56px 45px,56px 56px,0 56px)}
+.corner.br{bottom:19px;right:19px;border:0;border-radius:0;
+  clip-path:polygon(45px 0,56px 0,56px 56px,0 56px,0 45px,35px 45px,35px 35px,45px 35px)}
+.corner::before{content:"";position:absolute;width:34px;height:34px;
+  background:linear-gradient(135deg,#D8C491,#A98A54 70%,#7E6536)}
+.corner.tl::before{top:8px;left:8px;clip-path:polygon(0 0,34px 0,34px 6px,13px 6px,13px 13px,6px 13px,6px 34px,0 34px)}
+.corner.tr::before{top:8px;right:8px;clip-path:polygon(0 0,34px 0,34px 34px,28px 34px,28px 13px,21px 13px,21px 6px,0 6px)}
+.corner.bl::before{bottom:8px;left:8px;clip-path:polygon(0 0,6px 0,6px 21px,13px 21px,13px 28px,34px 28px,34px 34px,0 34px)}
+.corner.br::before{bottom:8px;right:8px;clip-path:polygon(28px 0,34px 0,34px 34px,0 34px,0 28px,21px 28px,21px 21px,28px 21px)}
+.corner::after{content:"";position:absolute;width:7px;height:7px;transform:rotate(45deg);
+  background:linear-gradient(135deg,#F3E7C8,#A98A54);
+  box-shadow:0 1px 4px rgba(27,39,64,.45)}
+.corner.tl::after{top:2px;left:2px}.corner.tr::after{top:2px;right:2px}
+.corner.bl::after{bottom:2px;left:2px}.corner.br::after{bottom:2px;right:2px}
+/* Scan beam: layered gradient with brass core and tapered ends */
+.scanline{height:7px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(169,138,84,.55) 12%,#E9D9AE 38%,#FFF8E2 50%,#E9D9AE 62%,rgba(169,138,84,.55) 88%,transparent);
+  box-shadow:0 0 22px 5px rgba(169,138,84,.5),0 10px 30px 2px rgba(38,51,77,.28)}
+/* Empty-state icon: medallion with conic brass ring */
+.stage .empty-icon{width:104px;height:104px;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 34% 28%,#FFFDF6,#F3EAD4 58%,#E7DCC0);
+  box-shadow:inset 0 2px 8px rgba(255,255,255,.95),inset 0 -10px 22px rgba(169,138,84,.28),
+    0 16px 34px rgba(27,39,64,.20),0 0 0 1px rgba(169,138,84,.55)}
+.stage .empty-icon::before{content:"";position:absolute;inset:-7px;border-radius:50%;
+  background:conic-gradient(from 210deg,transparent 0 12%,rgba(169,138,84,.9) 20%,transparent 30% 55%,rgba(38,51,77,.75) 64%,transparent 74% 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  animation:medallionring 9s linear infinite}
+@keyframes medallionring{to{transform:rotate(360deg)}}
+.app.theme-dark .stage .empty-icon{background:radial-gradient(circle at 34% 28%,#26334D,#171E2E 62%,#101623)}
+
+/* --- No dashed/dotted rules anywhere else --- */
+.eco-links em{border:1px solid color-mix(in srgb,var(--c) 42%,#FFFFFF);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 13%,#FFFFFF),color-mix(in srgb,var(--c) 7%,#FFFFFF));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 9px color-mix(in srgb,var(--c) 20%,transparent)}
+.receipt-head{border-bottom:0;
+  background:linear-gradient(90deg,transparent,rgba(169,138,84,.85) 18%,rgba(169,138,84,.85) 82%,transparent)
+    bottom/100% 1.5px no-repeat}
+.receipt-row{border-bottom:0;
+  background:linear-gradient(90deg,rgba(169,138,84,.4),rgba(169,138,84,.08)) bottom/100% 1px no-repeat}
+
+/* --- Native controls become crafted controls --- */
+input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:25px;height:25px;flex:none;cursor:pointer;
+  border-radius:8px;border:1.5px solid rgba(169,138,84,.75);position:relative;vertical-align:-6px;
+  background:linear-gradient(180deg,#FFFDF6,#F1E8D4);
+  box-shadow:inset 0 2px 5px rgba(90,70,20,.16),0 2px 6px rgba(27,39,64,.14);
+  transition:background .2s ease,transform .25s var(--ease-spring),box-shadow .2s ease}
+input[type="checkbox"]:checked{background:linear-gradient(150deg,#33476B,#1B2740);
+  border-color:rgba(169,138,84,.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(27,39,64,.32)}
+input[type="checkbox"]:checked::after{content:"";position:absolute;inset:4px;
+  background:linear-gradient(180deg,#FFF8E2,#E9D9AE);
+  clip-path:polygon(14% 44%,0 62%,40% 100%,100% 16%,84% 2%,38% 70%)}
+input[type="checkbox"]:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+select{appearance:none;-webkit-appearance:none;padding-right:42px!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 5.5 8 10.5 13 5.5' fill='none' stroke='%23A98A54' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat,no-repeat;background-position:0 0,right 14px center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -8px 16px rgba(169,138,84,.10),0 4px 12px rgba(27,39,64,.10)}
+.search,.budget input,.manualgrid input{
+  box-shadow:inset 0 2px 7px rgba(90,70,20,.13),inset 0 0 0 1px rgba(169,138,84,.22),0 3px 10px rgba(27,39,64,.07)}
+.search:focus,.budget input:focus,.manualgrid input:focus,select:focus{
+  outline:none;border-color:rgba(169,138,84,.9);
+  box-shadow:inset 0 2px 7px rgba(90,70,20,.10),0 0 0 3px rgba(169,138,84,.28),0 8px 20px rgba(27,39,64,.14)}
+
+/* --- Plain dots, bars, markers, pills become layered details --- */
+.dot{background:radial-gradient(circle at 32% 28%,#FFF3D6,#C9B98F 42%,#8A6F3C 100%);
+  box-shadow:0 0 0 3px rgba(169,138,84,.22),0 2px 7px rgba(90,70,20,.4)}
+.stepdot{position:relative;border:2px solid rgba(169,138,84,.65);
+  background:radial-gradient(circle at 34% 28%,#FFFDF6,#EFE6D2);
+  box-shadow:inset 0 2px 5px rgba(90,70,20,.18),0 3px 8px rgba(27,39,64,.14)}
+.stepdot::after{content:"";position:absolute;inset:5px;border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#D8C491,#A98A54);opacity:.45;transition:opacity .25s ease}
+.step.lit .stepdot{background:linear-gradient(150deg,#33476B,#1B2740);border-color:rgba(169,138,84,.9)}
+.step.lit .stepdot::after{opacity:1;background:radial-gradient(circle at 36% 30%,#FFF8E2,#E9D9AE)}
+.bar-track{position:relative;
+  background:linear-gradient(180deg,#E9DFC9,#F4EDDC);
+  box-shadow:inset 0 2px 7px rgba(90,70,20,.22),inset 0 0 0 1px rgba(169,138,84,.35)}
+.bar-track::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(90deg,transparent 0 25px,rgba(120,96,52,.35) 25px 26px)}
+.bar{background:linear-gradient(90deg,#1B2740,#33476B 55%,#A98A54 130%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -5px 10px rgba(10,15,26,.35),0 5px 14px rgba(27,39,64,.28)}
+.head-progress{background:linear-gradient(90deg,#7E6536,#C9B98F 70%,#FFF3D6);
+  box-shadow:0 0 12px rgba(169,138,84,.75)}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:10px;height:10px;flex:none;margin-left:auto;
+  border-right:2.5px solid var(--sun);border-bottom:2.5px solid var(--sun);
+  transform:rotate(45deg);transition:transform .3s var(--ease-spring)}
+details[open]>summary::after{transform:rotate(225deg)}
+.demo-tag{background:linear-gradient(150deg,#33476B,#1B2740);color:#F3E7C8;
+  border:1px solid rgba(169,138,84,.8);transform:rotate(2.5deg);
+  box-shadow:0 8px 18px rgba(27,39,64,.32),inset 0 1px 0 rgba(255,255,255,.35);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 5px),94% 100%,88% calc(100% - 5px),82% 100%,76% calc(100% - 5px),70% 100%,64% calc(100% - 5px),58% 100%,52% calc(100% - 5px),46% 100%,40% calc(100% - 5px),34% 100%,28% calc(100% - 5px),22% 100%,16% calc(100% - 5px),10% 100%,4% calc(100% - 5px),0 100%)}
+.chip{background-image:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0) 55%)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{border-radius:99px;border:2px solid transparent;background-clip:padding-box;
+  background-image:linear-gradient(180deg,#C9B98F,#7E6536)}
+@media(prefers-reduced-motion:reduce){.stage .empty-icon::before{animation:none}}
+.app.reduce-motion .stage .empty-icon::before{animation:none}

@@ -144,7 +144,6 @@ export default function App() {
   const navRef = useRef(null)
   const indRef = useRef(null)
   const indPlaced = useRef(false)
-  const [lbws, setLbws] = useState([]) // exact label widths, so expansion ends when the indicator does
   const goPage = id => {
     setNavDir(Math.sign(PAGE_ORDER.indexOf(id) - PAGE_ORDER.indexOf(navPage)) || 1)
     // Navbar first (urgent), page content as an interruptible transition:
@@ -176,13 +175,12 @@ export default function App() {
   const [photoQ, setPhotoQ] = useState(null)
   const [voiceRate, setVoiceRate] = useState(() => load('ps-voice-rate', load('ps-slow-voice', true) ? 0.82 : 1))
   const [reduceMotion, setReduceMotion] = useState(() => load('ps-reduce-motion', false))
-  /* Round 29: smooth navbar. One 340ms motion for everything: the label
-     expands to its exact text width, the mobile tab flex-basis and the
-     indicator all share duration + easing, and the indicator is a FLIP
-     transform animation to the FINAL geometry computed up front. Nothing
-     re-measures or retargets mid-flight (the old code measured the button
-     before expansion, then again at 240ms and 520ms, so the indicator
-     kept changing its mind for ~900ms). */
+  /* Round 32: name under the icon. Every tab keeps one fixed size with the
+     label slot reserved under the icon, so nothing expands or shifts: the
+     active name fades/rises in (transform + opacity), the icon glides up
+     to make room, and the indicator is a FLIP transform animation to the
+     active button's exact geometry, known up front. One 340ms duration +
+     easing drives all of it (round 29 smoothness kept). */
   const navBadgeCount = reminders.filter(r => !r.done).length
   useLayoutEffect(() => {
     const nav = navRef.current, ind = indRef.current
@@ -193,16 +191,9 @@ export default function App() {
       const idx = PAGE_ORDER.indexOf(navPage)
       const btn = btns[idx]
       if (!btn) return
-      const widths = btns.map(b => Math.ceil(b.querySelector('.nav-lb').scrollWidth))
-      setLbws(prev => (prev.length === widths.length && prev.every((v, i) => v === widths[i])) ? prev : widths)
-      const mobile = innerWidth <= 720
-      const badge = btn.querySelector('.navbadge')
-      // Final geometry, known before the label finishes expanding.
-      // Mobile: inactive tabs 50px, gap 3px, nav padding 8px sides.
-      // Desktop: button base 50px (padding 13+13 + icon 22 + border), label margin 10px.
-      const fin = mobile
-        ? { x: 8 + idx * 53, y: 6, w: nav.clientWidth - 16 - 212, h: btn.offsetHeight }
-        : { x: 0, y: btn.offsetTop, w: 50 + 10 + widths[idx] + (badge ? badge.offsetWidth + 10 : 0), h: btn.offsetHeight }
+      // Final geometry is simply the active button's box: tab size never
+      // changes when the name appears under the icon.
+      const fin = { x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight }
       const navRect = nav.getBoundingClientRect()
       const prevRect = ind.getBoundingClientRect()
       const prev = { x: prevRect.left - navRect.left, y: prevRect.top - navRect.top, w: prevRect.width, h: prevRect.height }
@@ -796,7 +787,7 @@ export default function App() {
         <nav className="nav" aria-label="Main" ref={navRef}>
           <span className="nav-indicator" aria-hidden="true" ref={indRef} />
           {navItems.map(([id, ic, lb], i) => (
-            <button key={id} style={{ '--i': i, '--lbw': lbws[i] ? lbws[i] + 'px' : undefined }} className={navPage === id ? 'on' : ''} aria-label={lb} title={lb} aria-current={navPage === id ? 'page' : undefined} onClick={() => goPage(id)}>
+            <button key={id} style={{ '--i': i }} className={navPage === id ? 'on' : ''} aria-label={lb} title={lb} aria-current={navPage === id ? 'page' : undefined} onClick={() => goPage(id)}>
               <span className="nav-ic">{id==='baca'?<EyeIcon size={27}/>:id==='pengeluaran'?<WalletIcon size={27}/>:id==='pengingat'?<BellIcon size={27}/>:<Icon name={ic} size={26} />}</span>
               <span className="nav-lb" aria-hidden="true">{lb}</span>
               {id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge" key={reminders.filter(r=>!r.done).length}>{reminders.filter(r=>!r.done).length}</span>}
