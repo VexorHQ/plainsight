@@ -136,7 +136,7 @@ def run(pw, name, viewport):
                          ("Read", "data flows recorded")]:
         page.evaluate("scrollTo(0,0)"); page.wait_for_timeout(250)
         page.evaluate("document.querySelector('.eco-grid')?.scrollIntoView()"); page.wait_for_timeout(350)
-        page.get_by_role("button", name=f"Enter {room} Room", exact=True).click()
+        page.get_by_role("button", name=f"Enter {room} Room").click()  # ronde37: aria-label adds sub-project name
         page.wait_for_selector("text=Sub-project room")
         page.wait_for_timeout(450)
         assert page.get_by_text(expect, exact=False).count() >= 1, (room, expect)

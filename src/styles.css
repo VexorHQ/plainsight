@@ -1,15 +1,15 @@
 /* Fonts self-hosted (OFL) in public/fonts: the app must work fully
    offline on-device; no Google Fonts CDN request. */
-@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url('../fonts/AtkinsonHyperlegible-400.ttf') format('truetype')}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/AtkinsonHyperlegible-700.ttf') format('truetype')}
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/JetBrainsMono-600.ttf') format('truetype')}
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/JetBrainsMono-700.ttf') format('truetype')}
-@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/PlusJakartaSans-600.ttf') format('truetype')}
-@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/PlusJakartaSans-700.ttf') format('truetype')}
-@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:800;font-display:swap;src:url('../fonts/PlusJakartaSans-800.ttf') format('truetype')}
-@font-face{font-family:'Sora';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/Sora-600.ttf') format('truetype')}
-@font-face{font-family:'Sora';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/Sora-700.ttf') format('truetype')}
-@font-face{font-family:'Sora';font-style:normal;font-weight:800;font-display:swap;src:url('../fonts/Sora-800.ttf') format('truetype')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url('../fonts/AtkinsonHyperlegible-400.woff2') format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/AtkinsonHyperlegible-700.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/JetBrainsMono-600.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/JetBrainsMono-700.woff2') format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/PlusJakartaSans-600.woff2') format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/PlusJakartaSans-700.woff2') format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:800;font-display:swap;src:url('../fonts/PlusJakartaSans-800.woff2') format('woff2')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/Sora-600.woff2') format('woff2')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/Sora-700.woff2') format('woff2')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:800;font-display:swap;src:url('../fonts/Sora-800.woff2') format('woff2')}
 /* PlainSight — Siang Jernih, app shell. Token dulu, baru komponen. */
 :root{
   --ink:#1E232F; --ink-2:#3E4963; --ink-3:#656F86;
@@ -3298,3 +3298,43 @@ input[type="checkbox"]{width:28px;height:28px;flex:none;accent-color:#223154}
 .field .fv{grid-column:2;justify-self:end}
 /* Round 36e: desktop nav buttons one fixed height (audit_shots) */
 @media(min-width:721px){.sidebar .nav button{height:62px;min-height:62px}}
+
+/* ===== Round 37: performance (CSS motion), PWA, calendar/share, a11y ===== */
+/* BorderTrail: CSS offset-path replaces motion/react (same 6s travel). */
+@keyframes trailTravel{from{offset-distance:0%}to{offset-distance:100%}}
+.border-trail-dot{animation:trailTravel 6s linear infinite}
+/* Ecosystem cards: staggered spring-feel entrance in pure CSS, replacing
+   motion whileInView. Delay comes from --i, set per card. */
+@keyframes ecoRise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.eco-card.eco-rise{animation:ecoRise .62s cubic-bezier(.22,1.36,.36,1) both;animation-delay:calc(var(--i,0)*60ms)}
+/* Stretched-link ecosystem cards: the Enter button covers the whole card,
+   so the full card is tappable with exactly one keyboard tab stop and no
+   nested interactive elements. Focus ring wraps the whole card. */
+.eco-card{position:relative}
+.eco-enter.stretched::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.eco-card:focus-within{outline:3px solid var(--sun);outline-offset:3px}
+.eco-enter.stretched:focus-visible{outline:none}
+/* Screen-reader-only live announcer. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Keyboard landing heading: visible but quiet brass underline sweep. */
+main h1[tabindex="-1"]{outline:none}
+main h1[tabindex="-1"]:focus-visible{box-shadow:inset 0 -3px 0 var(--sun)}
+/* Priority-plan head actions + schedule actions wrap cleanly on mobile. */
+.plan-head-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.schedule-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.schedule-actions .primary,.schedule-actions .ghost{flex:1 1 220px;justify-content:center}
+/* Online/offline status dot in Settings. */
+.net-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px;vertical-align:baseline;
+  background:radial-gradient(circle at 35% 30%,#BFE3CF,#2E7D52 70%);box-shadow:0 0 0 3px rgba(46,125,82,.18)}
+.net-dot.off{background:radial-gradient(circle at 35% 30%,#F3D9A4,#B48934 70%);box-shadow:0 0 0 3px rgba(180,137,52,.20)}
+@media(prefers-reduced-motion:reduce){.eco-card.eco-rise,.border-trail-dot{animation:none!important}}
+.app.reduce-motion .eco-card.eco-rise,.app.reduce-motion .border-trail-dot{animation:none!important}
+/* The legacy CTA sheen (.eco-enter::after, pointer-events:none, button
+   position:relative + overflow:hidden) would clip the stretched overlay
+   to the button box; the stretched variant opts out of all three. */
+.eco-enter.stretched{position:static;overflow:visible}
+.eco-enter.stretched::after{pointer-events:auto;background:none;animation:none!important;transform:none}
+/* A transform on the button would become the containing block for its
+   absolute overlay mid-press, shrinking it to the button box so mouseup
+   lands on the card and the click is lost. No transform on stretched. */
+.eco-enter.stretched:hover,.eco-enter.stretched:active{transform:none}

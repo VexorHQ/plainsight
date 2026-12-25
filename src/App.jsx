@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Toaster, toast } from 'sonner'
 import { Drawer } from 'vaul'
@@ -15,8 +15,11 @@ import { SunIcon } from './icons/sun.jsx'
 import { MoonIcon } from './icons/moon.jsx'
 import { ScanTextIcon } from './icons/scan-text.jsx'
 import { MODES, SAMPLES, ECOSYSTEM, ECO_FLOWS } from './data.js'
-import { motion } from 'motion/react'
-import { BorderTrail, AutoReward, itemVariants } from './components.jsx'
+import { BorderTrail } from './components.jsx'
+/* Round 37 performance: confetti (react-rewards) is lazy-loaded so it is
+   not in the initial bundle; ecosystem-card and BorderTrail motion moved to CSS
+   entrance animations with the same stagger (animated icons still use it). */
+const AutoReward = lazy(() => import('./reward.jsx'))
 
 /* Floating UI tooltip: explains a button without crowding an older user's screen */
 function Tip({ label, children }) {
@@ -209,7 +212,13 @@ export default function App() {
   const [manual, setManual] = useState({name:'',price:'',store:'Manual entry'})
   const [photoQ, setPhotoQ] = useState(null)
   const [voiceRate, setVoiceRate] = useState(() => { const v = load('ps-voice-rate', load('ps-slow-voice', true) ? 0.82 : 1); return [0.82, 1, 1.18].includes(v) ? v : 0.82 })
-  const [reduceMotion, setReduceMotion] = useState(() => load('ps-reduce-motion', false) === true)
+  /* Round 37 a11y: first visit respects the OS reduced-motion setting;
+     an explicit in-app choice afterwards always wins. */
+  const [reduceMotion, setReduceMotion] = useState(() => {
+    try { const saved = localStorage.getItem('ps-reduce-motion')
+      return saved === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : JSON.parse(saved) === true
+    } catch { return false }
+  })
   /* Round 32: name under the icon. Every tab keeps one fixed size with the
      label slot reserved under the icon, so nothing expands or shifts: the
      active name fades/rises in (transform + opacity), the icon glides up
@@ -282,6 +291,12 @@ export default function App() {
   const [showSnoozed, setShowSnoozed] = useState(false)
   const [profileFilter, setProfileFilter] = useState('All')
   const [headScroll, setHeadScroll] = useState({ scrolled: false, pct: 0 })
+  /* Round 37: offline/install state + screen-reader page announcer. */
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
+  const [installPrompt, setInstallPrompt] = useState(null)
+  const [installed, setInstalled] = useState(() => matchMedia('(display-mode: standalone)').matches)
+  const [announce, setAnnounce] = useState('')
+  const keyboardNav = useRef(false)
   useEffect(() => {
     let ticking = false
     const onScroll = () => {
@@ -345,8 +360,32 @@ export default function App() {
   useEffect(() => { speechSynthesis?.cancel(); setSpeaking(false) }, [page])
   useEffect(() => () => { clearInterval(timer.current); speechSynthesis?.cancel() }, [])
   useEffect(() => {
-    const onKey = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p) } }
-    addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey)
+    const onKey = e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); return }
+      /* Round 37 a11y: Alt+1..5 jumps between the five screens. */
+      if (e.altKey && !e.metaKey && !e.ctrlKey && /^[1-5]$/.test(e.key)) {
+        e.preventDefault(); keyboardNav.current = true; goPage(PAGE_ORDER[Number(e.key) - 1]); return
+      }
+      if (e.key === 'Tab') keyboardNav.current = true
+    }
+    const onPointer = () => { keyboardNav.current = false }
+    addEventListener('keydown', onKey); addEventListener('pointerdown', onPointer, true)
+    return () => { removeEventListener('keydown', onKey); removeEventListener('pointerdown', onPointer, true) }
+  }, [navPage])
+  /* Round 37: online status, install prompt, service-worker update toast. */
+  useEffect(() => {
+    const onOnline = () => setOnline(true)
+    const onOffline = () => { setOnline(false); toast('You are offline. PlainSight keeps working on this device.') }
+    const onInstall = e => { e.preventDefault(); setInstallPrompt(e) }
+    const onInstalled = () => { setInstalled(true); setInstallPrompt(null); toast.success('PlainSight installed on this device.') }
+    const onUpdate = () => toast('A new PlainSight version is ready.', {
+      action: { label: 'Refresh', onClick: () => location.reload() }, duration: 12000 })
+    addEventListener('online', onOnline); addEventListener('offline', onOffline)
+    addEventListener('beforeinstallprompt', onInstall); addEventListener('appinstalled', onInstalled)
+    addEventListener('plainsight-update-ready', onUpdate)
+    return () => { removeEventListener('online', onOnline); removeEventListener('offline', onOffline)
+      removeEventListener('beforeinstallprompt', onInstall); removeEventListener('appinstalled', onInstalled)
+      removeEventListener('plainsight-update-ready', onUpdate) }
   }, [])
 
   const dz = useDropzone({
@@ -865,8 +904,84 @@ export default function App() {
   }
   const ecoSummaryText = sub => `${sub.name}. ${sub.desc} ${ecoMetrics[sub.id].map(([v, l]) => `${l}: ${v}`).join('. ')}. Incoming flows: ${sub.masuk.join(', ')}. Outgoing flows to: ${sub.keluar.join(', ')}.`
 
+  /* Round 37 a11y: the document title and a polite live region follow the
+     screen; keyboard navigation moves focus to the new heading so screen
+     reader and keyboard users land at the top of the new screen, while
+     touch/mouse navigation never steals focus. */
+  useEffect(() => {
+    document.title = `${pageTitle} · PlainSight`
+    setAnnounce(pageTitle + ' screen')
+    if (keyboardNav.current) {
+      const heading = document.querySelector('main h1')
+      if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }) }
+    }
+  }, [page, ecoRoom]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Round 37 ecosystem function: export every unfinished dated reminder
+     to the phone calendar as one .ics file (all-day events, alarms one
+     day and one hour before). Created locally; nothing is uploaded. */
+  const exportCalendar = () => {
+    const dated = reminders.filter(r => !r.done && r.due)
+    if (!dated.length) { toast.error('No dated reminders to add to a calendar yet.'); return }
+    const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
+    const fold = line => line.length <= 73 ? line : line.match(/.{1,73}/g).join('\r\n ')
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
+    const events = dated.map(r => {
+      const start = r.due.replace(/-/g, '')
+      const endDate = new Date(r.due + 'T00:00:00'); endDate.setDate(endDate.getDate() + 1)
+      const end = localDateStr(endDate.getTime()).replace(/-/g, '')
+      const checklist = (r.checklist || []).map(c => `${c.done ? '[x]' : '[ ]'} ${c.label}`).join('\n')
+      return ['BEGIN:VEVENT', `UID:plainsight-${r.id}@on-this-device`, `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${end}`,
+        fold(`SUMMARY:${esc(r.label)}`),
+        fold(`DESCRIPTION:${esc(r.detail + ' · for ' + pname(r.profile || 'Me') + (checklist ? '\n' + checklist : '') + '\nCreated by PlainSight on this device.')}`),
+        'BEGIN:VALARM', 'ACTION:DISPLAY', fold(`DESCRIPTION:${esc(r.label)}`), 'TRIGGER:-P1D', 'END:VALARM',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', fold(`DESCRIPTION:${esc(r.label)}`), 'TRIGGER:-PT1H', 'END:VALARM',
+        'END:VEVENT'].join('\r\n')
+    })
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PlainSight//On-device reminders//EN',
+      'CALSCALE:GREGORIAN', ...events, 'END:VCALENDAR'].join('\r\n') + '\r\n'
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+    a.download = 'plainsight-reminders.ics'; a.click(); URL.revokeObjectURL(a.href)
+    toast.success(`${dated.length} reminder${dated.length === 1 ? '' : 's'} exported. Open the file to add them to your calendar.`)
+  }
+
+  /* Round 37 ecosystem function: one-tap family summary. The user chooses
+     where it goes (Web Share), or it is copied; PlainSight itself sends
+     nothing anywhere. */
+  const familySummaryText = () => {
+    const lines = [`PlainSight family summary · ${fmtDate(todayStr)}`, '']
+    if (planActions.length) {
+      lines.push('Most urgent first:')
+      planActions.slice(0, 5).forEach((a, i) => lines.push(`${i + 1}. [score ${a.score}] ${a.title} — ${a.detail}`))
+    } else lines.push('Nothing urgent right now.')
+    lines.push('', `Due or overdue: ${dueSoon.filter(r => daysLeft(r.due) <= 0).length} · unfinished reminders: ${activeRem.length}`)
+    lines.push(`Spent this month: ${rp(monthSpent)}${budget > 0 ? ` of ${rp(budget)} budget` : ''}`)
+    if (kewajibanTotal || piutangTotal) lines.push(`Obligations: ${rp(kewajibanTotal)} · receivables coming in: ${rp(piutangTotal)}`)
+    lines.push('', 'Made on this device by PlainSight. Check the original documents for anything important.')
+    return lines.join('\n')
+  }
+  const shareFamilySummary = async () => {
+    const text = familySummaryText()
+    try {
+      if (navigator.share) { await navigator.share({ title: 'PlainSight family summary', text }); return }
+      throw new Error('no-share')
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+      try { await navigator.clipboard.writeText(text); toast.success('Family summary copied. Paste it wherever your family reads.') }
+      catch { toast.error('Sharing and copying are not available on this device.') }
+    }
+  }
+  const installApp = async () => {
+    if (!installPrompt) return
+    installPrompt.prompt()
+    const choice = await installPrompt.userChoice.catch(() => null)
+    if (choice?.outcome === 'accepted') setInstallPrompt(null)
+  }
+
   return (
-    <div className={`app ${big ? 'big' : ''} ${reduceMotion ? 'reduce-motion' : ''} ${highContrast ? 'high-contrast' : ''} theme-${resolvedTheme}`}><a className="skip" href="#isi">Skip to content</a>
+    <div className={`app ${big ? 'big' : ''} ${reduceMotion ? 'reduce-motion' : ''} ${highContrast ? 'high-contrast' : ''} theme-${resolvedTheme}`}><a className="skip" href="#isi">Skip to content</a><span className="sr-only" role="status" aria-live="polite">{announce}</span>
       <Toaster theme={resolvedTheme} position="bottom-center" offset={{ bottom: 28 }} mobileOffset={{ bottom: 108, left: 12, right: 12 }} toastOptions={{ style: { fontSize: 16, padding: '14px 18px', borderRadius: 16 } }} />
       <div className="shell">
       <aside className="sidebar">
@@ -875,7 +990,7 @@ export default function App() {
         <nav className="nav" aria-label="Main" ref={navRef}>
           <span className="nav-indicator" aria-hidden="true" ref={indRef} />
           {navItems.map(([id, ic, lb], i) => (
-            <button key={id} style={{ '--i': i }} className={navPage === id ? 'on' : ''} aria-label={lb} title={lb} aria-current={navPage === id ? 'page' : undefined} onClick={() => goPage(id)}>
+            <button key={id} style={{ '--i': i }} className={navPage === id ? 'on' : ''} aria-label={lb} title={lb} aria-current={navPage === id ? 'page' : undefined} aria-keyshortcuts={`Alt+${i + 1}`} onClick={() => goPage(id)}>
               <span className="nav-ic">{id==='baca'?<EyeIcon size={27}/>:id==='pengeluaran'?<WalletIcon size={27}/>:id==='pengingat'?<BellIcon size={27}/>:<Icon name={ic} size={26} />}</span>
               <span className="nav-lb" aria-hidden="true">{lb}</span>
               {id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge" key={reminders.filter(r=>!r.done).length}>{reminders.filter(r=>!r.done).length}</span>}
@@ -971,12 +1086,12 @@ export default function App() {
             <h2>Connected with</h2>
             <div className="eco-grid">
               {ECOSYSTEM.filter(x => x.id !== sub.id).map((x, i) => (
-                <motion.button key={x.id} className="eco-card" style={{ '--c': x.color, '--i': i }} onClick={() => openRoom(x.id)} variants={itemVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} transition={{ delay: i * 0.06 }}>
+                <button key={x.id} className="eco-card eco-rise" style={{ '--c': x.color, '--i': i }} onClick={() => openRoom(x.id)} aria-label={`Enter ${x.name} room`}>
                   <span className="eco-ic"><Icon name={x.icon} size={22} /></span>
                   <strong>{x.name}</strong>
                   <span className="eco-desc">{x.desc}</span>
                   <span className="eco-live"><span className="dot" />{ecoLive[x.id]}</span>
-                </motion.button>
+                </button>
               ))}
             </div>
           </section>
@@ -1098,7 +1213,7 @@ export default function App() {
                   </label>
                 </>)}
                 {autoResult && autoResult.status !== 'undone' && (
-                  <div className="auto-proof"><AutoReward />
+                  <div className="auto-proof"><Suspense fallback={null}><AutoReward /></Suspense>
                     <span className="auto-check" aria-hidden="true"><Icon name="check" size={38} /></span>
                     <div className="grow">
                       <strong>{autoResult.title}</strong>
@@ -1170,7 +1285,10 @@ export default function App() {
                   <h3>Ecosystem Priority Plan</h3>
                   <p>A cross-sub-project action engine: every reminder and signal from Wallet, Health, Family, Business, Civic, and Learn, sorted from most urgent. Scores and their reasons are open, not a black box.</p>
                 </div>
+                <span className="plan-head-btns">
+                <button className="fix" onClick={shareFamilySummary}><Icon name="mega" size={22} />Share Family Summary</button>
                 {planActions.length > 0 && <button className="fix" onClick={() => speak('Ecosystem priority plan. ' + planActions.slice(0, 5).map((a, i) => 'Number ' + (i + 1) + ', score ' + a.score + ': ' + a.title + '. ' + a.detail).join('. '))}><Volume2Icon size={22} />Listen to the Plan</button>}
+                </span>
               </div>
               {planActionsAll.length === 0 && <p className="note">No actions yet. Scan any document and its follow-up enters this plan automatically, sorted by priority.</p>}
               {planActionsAll.length > 0 && <>
@@ -1207,7 +1325,7 @@ export default function App() {
             </div>
             <div className="eco-grid">
               {ECOSYSTEM.map((sub, i) => (
-                <motion.article key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }} onClick={() => openRoom(sub.id)} variants={itemVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} transition={{ delay: i * 0.06 }}>
+                <article key={sub.id} className="eco-card eco-rise" style={{ '--c': sub.color, '--i': i }}>
                   <span className="eco-ic"><Icon name={sub.icon} size={22} /></span>
                   <strong>{sub.name}</strong>
                   <small className="eco-who">{sub.forWho}</small>
@@ -1219,8 +1337,8 @@ export default function App() {
                     {sub.keluar.map(k => <em key={k}>→ {k}</em>)}
                   </span>
                   <span className="eco-live"><span className="dot" />{ecoLive[sub.id]}</span>
-                  <button className="eco-enter" onClick={() => openRoom(sub.id)}>Enter {sub.short} Room</button>
-                </motion.article>
+                  <button className="eco-enter stretched" onClick={() => openRoom(sub.id)} aria-label={`Enter ${sub.short} Room (${sub.name})`}>Enter {sub.short} Room</button>
+                </article>
               ))}
             </div>
             <div className="eco-insights" aria-label="Combined ecosystem insights">
@@ -1382,7 +1500,7 @@ export default function App() {
           ))}
           {!history.length && <section className="card auto-empty rise"><div className="grow"><h2>No readings yet</h2><p className="body">Scan a document or tap a sample. Every finished reading is saved here automatically.</p><button className="primary" onClick={() => goPage('baca')}>Go to Read</button></div></section>}
           {!!history.length && !history.some(h => h.title.toLowerCase().includes(query.toLowerCase())) && <p className="lead">No readings match “{query}”.</p>}
-          {!!history.length && <button className="ghost wide" onClick={() => { if (confirm('Delete all history?')) setHistory([]) }}>Delete All History</button>}
+          {!!history.length && <button className="ghost wide" onClick={() => { const old = history; setHistory([]); toast('Reading history deleted.', { action: { label: 'Undo', onClick: () => setHistory(old) } }) }}>Delete All History</button>}
         </>}
 
         {page === 'pengingat' && <>
@@ -1392,7 +1510,11 @@ export default function App() {
           {!!reminders.filter(r=>!r.done).length && <section className="card result rise" style={{'--c':'#7C4A32'}}><h2>Needs attention</h2>
             <p className="insight reminder-insight">{reminders.filter(r=>!r.done).length} unfinished reminders from all your documents.</p>
             {reminders.filter(r=>r.mode==='obat'&&!r.done).length>1 && <p className="priceflag" role="alert">There are {reminders.filter(r=>r.mode==='obat'&&!r.done).length} active medicine reminders. Ask a pharmacist whether these medicines are safe to take together — PlainSight does not assess drug interactions.</p>}
-            <button className="primary" onClick={()=>speak('Unfinished reminders: '+reminders.filter(r=>!r.done).map(r=>r.label+'. '+r.detail).join('. '))}><Volume2Icon size={28}/>Listen to All Reminders</button></section>}
+            <span className="schedule-actions">
+              <button className="primary" onClick={()=>speak('Unfinished reminders: '+reminders.filter(r=>!r.done).map(r=>r.label+'. '+r.detail).join('. '))}><Volume2Icon size={28}/>Listen to All Reminders</button>
+              <button className="ghost" onClick={exportCalendar}><Icon name="clock" size={24}/>Add Dated Reminders to Calendar</button>
+            </span>
+            <p className="note">The calendar file is made on this device with an alarm one day and one hour before each deadline. Open it to add the reminders to your phone calendar.</p></section>}
           {new Set(reminders.map(r=>r.profile||'Me')).size > 1 && <div className="chips" aria-label="Filter by family member">{['All','Me','Mother','Father','Child'].map(pr=><button key={pr} className={`chip ${profileFilter===pr?'on':''}`} style={{'--c':'#223154','--soft':'#E6E8EC'}} aria-pressed={profileFilter===pr} onClick={()=>setProfileFilter(pr)}>{pr==='All'?'All':pname(pr)}</button>)}</div>}
           {reminders.filter(r=>profileFilter==='All'||(r.profile||'Me')===profileFilter).slice().sort((a,b)=>(a.done-b.done)||String(a.due||'9999').localeCompare(String(b.due||'9999'))).map(r => (
             <article id={`reminder-${r.id}`} className={`card row ${highlight?.kind==='reminder'&&highlight.id===r.id?'found':''}`} key={r.id}>
@@ -1478,6 +1600,17 @@ export default function App() {
             </label>
             <p className="note">Used by the budget chart in Expense Records. Leave it empty if you do not want a budget.</p>
             <SettingSwitch title="Vibrate when a scan finishes" desc="The phone vibrates once as soon as an automatic record or reminder is saved." checked={vibrate} onChange={v => { setVibrate(v); if (v) navigator.vibrate?.(60) }} />
+          </section>
+
+          <section className="card settings-card rise" style={{ animationDelay: '210ms' }}>
+            <h2>Offline and install</h2>
+            <p className="body"><span className={`net-dot ${online ? 'on' : 'off'}`} aria-hidden="true" />{online ? 'You are online. A fresh version always loads first; the saved copy only takes over without a connection.' : 'You are offline. PlainSight is running from the copy saved on this device, and your records keep working.'}</p>
+            {installed
+              ? <p className="note">PlainSight is installed on this device and opens like an app, with or without internet.</p>
+              : installPrompt
+                ? <button className="primary" onClick={installApp}><Icon name="download" size={24} />Install PlainSight on This Device</button>
+                : <p className="note">To install, open your browser menu and choose “Add to Home screen” or “Install app”. PlainSight then opens like an app and works offline.</p>}
+            <p className="note">Keyboard: Alt+1 to Alt+5 switches screens, Ctrl/⌘+K searches your records.</p>
           </section>
 
           <section className="card settings-card rise" style={{ animationDelay: '240ms' }}>
