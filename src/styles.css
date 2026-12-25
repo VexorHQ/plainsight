@@ -2515,3 +2515,54 @@ h1{font-size:clamp(25px,3.2vw,33px)}
 }
 .app.reduce-motion .hero::before,.app.reduce-motion .nav-indicator::after,
 .app.reduce-motion .bar::after{display:none}
+
+/* ===== Ronde 31: tekstur elegan nyata (permintaan Junes) =====
+   Grain kertas halus (SVG turbulence), anyaman linen, serat diagonal hero.
+   Semua sangat tipis agar teks tetap terbaca; satu sistem ivory/ink/brass. */
+:root{
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  --linen:repeating-linear-gradient(0deg,rgba(120,105,70,.035) 0 1px,transparent 1px 4px),
+          repeating-linear-gradient(90deg,rgba(120,105,70,.03) 0 1px,transparent 1px 4px);
+}
+/* Latar: kertas ivory bergrain + linen tipis di atas cahaya lama */
+.maincol{background-image:var(--grain),var(--linen),
+  radial-gradient(900px 520px at 88% -160px,rgba(225,200,150,.45),transparent 62%),
+  radial-gradient(760px 560px at -10% 22%,rgba(56,81,138,.16),transparent 60%),
+  linear-gradient(180deg,#F4F1EA 0,#FAF7F0 340px,#F2EEE5 78%,#ECE7DB 100%);
+  background-size:180px 180px,auto,auto,auto,auto;background-blend-mode:soft-light,normal,normal,normal,normal}
+.app.theme-dark .maincol{background-image:var(--grain),
+  radial-gradient(720px 420px at 92% -120px,rgba(80,97,137,.16),transparent 62%),
+  linear-gradient(180deg,#0C0F16,#0A0D13 60%,#080A0F);
+  background-size:180px 180px,auto,auto;background-blend-mode:overlay,normal,normal}
+/* Kartu: kertas halus + highlight atas + garis brass sangat tipis */
+.card,.eco-card,.eco-insight,.glance,.autoflow li,.setting-row,.search-entry{
+  background-image:var(--grain),linear-gradient(180deg,#FFFEFA,#FAF6EF);
+  background-size:180px 180px,auto;background-blend-mode:soft-light,normal;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(169,138,84,.10),var(--elev-1)}
+.app.theme-dark .card,.app.theme-dark .eco-card,.app.theme-dark .glance,
+.app.theme-dark .autoflow li,.app.theme-dark .setting-row,.app.theme-dark .search-entry{
+  background-image:var(--grain),linear-gradient(180deg,#171B26,#12161F);
+  background-size:180px 180px,auto;background-blend-mode:overlay,normal;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(169,138,84,.14),var(--elev-1)}
+/* Hero: kain ink-navy — serat diagonal + grain + bingkai brass dalam */
+.hero{background-image:var(--grain),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.028) 0 2px,transparent 2px 7px),
+  repeating-linear-gradient(-45deg,rgba(0,0,0,.05) 0 2px,transparent 2px 7px),
+  linear-gradient(155deg,#131A2A,#1E2A44 78%,#26334D);
+  background-size:180px 180px,auto,auto,auto;background-blend-mode:overlay,normal,normal,normal;
+  box-shadow:inset 0 0 0 1px rgba(169,138,84,.38),inset 0 1px 0 rgba(255,255,255,.14),var(--elev-3)}
+/* Struk di hero: kertas nyata bergaris serat */
+.hero-receipt{background-image:var(--grain),var(--linen),linear-gradient(180deg,#FFFEF9,#F7F1E3);
+  background-size:180px 180px,auto,auto;background-blend-mode:soft-light,normal,normal}
+/* Sidebar + tab bar: kulit ink bergrain */
+.sidebar,.tabbar{background-image:var(--grain),linear-gradient(180deg,#171E2E,#0E1320);
+  background-size:180px 180px,auto;background-blend-mode:overlay,normal}
+/* Panggung scan: anyaman cekungan */
+.stage{background-image:var(--grain),var(--linen),linear-gradient(180deg,#F3EEE2,#EDE6D6);
+  background-size:180px 180px,auto,auto;background-blend-mode:soft-light,normal,normal;
+  box-shadow:inset 0 2px 14px rgba(90,75,45,.16),inset 0 0 0 1px rgba(169,138,84,.22)}
+.app.theme-dark .stage{background-image:var(--grain),linear-gradient(180deg,#141926,#0F131D);
+  background-size:180px 180px,auto;background-blend-mode:overlay,normal}
+/* Tombol utama: permukaan taktil halus */
+.primary,.hero-cta{background-image:var(--grain),linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%);
+  background-size:180px 180px,auto;background-blend-mode:soft-light,normal}
