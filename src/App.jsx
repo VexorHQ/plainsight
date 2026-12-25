@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Toaster, toast } from 'sonner'
 import { Drawer } from 'vaul'
@@ -92,9 +92,9 @@ const Icon = ({ name, size = 30 }) => {
 const Logo = () => (
   <span className="logo" aria-label="PlainSight">
     <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
-      <path className="logo-eye" d="M4 24S11 10 24 10s20 14 20 14-7 14-20 14S4 24 4 24z" fill="none" stroke="#097163" strokeWidth="3.4" strokeLinecap="round"/>
+      <path className="logo-eye" d="M4 24S11 10 24 10s20 14 20 14-7 14-20 14S4 24 4 24z" fill="none" stroke="#233357" strokeWidth="3.4" strokeLinecap="round"/>
       <circle className="logo-sun" cx="24" cy="24" r="7.5" fill="#B48934"/>
-      <circle className="logo-pupil" cx="24" cy="24" r="3.2" fill="#1A3938"/>
+      <circle className="logo-pupil" cx="24" cy="24" r="3.2" fill="#202633"/>
     </svg>
     <span>PlainSight</span>
   </span>
@@ -139,33 +139,19 @@ const PAGE_ORDER = ['baca', 'pengeluaran', 'riwayat', 'pengingat', 'pengaturan']
 
 export default function App() {
   const [page, setPage] = useState('baca')
+  const [navPage, setNavPage] = useState('baca') // navbar state: urgent, never waits for the page render
   const [navDir, setNavDir] = useState(1) // 1 = forward to the next tab, -1 = back
   const navRef = useRef(null)
+  const indRef = useRef(null)
+  const indPlaced = useRef(false)
+  const [lbws, setLbws] = useState([]) // exact label widths, so expansion ends when the indicator does
   const goPage = id => {
-    setNavDir(Math.sign(PAGE_ORDER.indexOf(id) - PAGE_ORDER.indexOf(page)) || 1)
-    // The indicator starts sliding at once, without waiting for the new screen to render
-    const btn = navRef.current?.querySelectorAll('button')[PAGE_ORDER.indexOf(id)]
-    if (btn) setNavInd({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight })
-    setEcoRoom(null)
-    setPage(id)
+    setNavDir(Math.sign(PAGE_ORDER.indexOf(id) - PAGE_ORDER.indexOf(navPage)) || 1)
+    // Navbar first (urgent), page content as an interruptible transition:
+    // rendering the new screen must not block the indicator's first frames.
+    setNavPage(id)
+    startTransition(() => { setEcoRoom(null); setPage(id) })
   }
-  const [navInd, setNavInd] = useState(null) // measured position of the active indicator
-  useLayoutEffect(() => {
-    const measure = () => {
-      const nav = navRef.current
-      const btn = nav?.querySelector('button.on')
-      if (!nav || !btn) return
-      setNavInd({ x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight })
-    }
-    measure()
-    // Icon-only navbar: the active label expands with a width animation, so
-    // re-measure mid- and post-expansion or the indicator ends up short.
-    const t1 = setTimeout(measure, 240), t2 = setTimeout(measure, 520)
-    const ro = new ResizeObserver(measure)
-    if (navRef.current) ro.observe(navRef.current)
-    addEventListener('resize', measure)
-    return () => { clearTimeout(t1); clearTimeout(t2); ro.disconnect(); removeEventListener('resize', measure) }
-  }, [page])
   const [big, setBig] = useState(() => load('ps-big', false))
   const [sample, setSample] = useState(null)
   const [photo, setPhoto] = useState(null)
@@ -190,6 +176,61 @@ export default function App() {
   const [photoQ, setPhotoQ] = useState(null)
   const [voiceRate, setVoiceRate] = useState(() => load('ps-voice-rate', load('ps-slow-voice', true) ? 0.82 : 1))
   const [reduceMotion, setReduceMotion] = useState(() => load('ps-reduce-motion', false))
+  /* Round 29: smooth navbar. One 340ms motion for everything: the label
+     expands to its exact text width, the mobile tab flex-basis and the
+     indicator all share duration + easing, and the indicator is a FLIP
+     transform animation to the FINAL geometry computed up front. Nothing
+     re-measures or retargets mid-flight (the old code measured the button
+     before expansion, then again at 240ms and 520ms, so the indicator
+     kept changing its mind for ~900ms). */
+  const navBadgeCount = reminders.filter(r => !r.done).length
+  useLayoutEffect(() => {
+    const nav = navRef.current, ind = indRef.current
+    if (!nav || !ind) return
+    let alive = true
+    const place = animate => {
+      const btns = [...nav.querySelectorAll('button')]
+      const idx = PAGE_ORDER.indexOf(navPage)
+      const btn = btns[idx]
+      if (!btn) return
+      const widths = btns.map(b => Math.ceil(b.querySelector('.nav-lb').scrollWidth))
+      setLbws(prev => (prev.length === widths.length && prev.every((v, i) => v === widths[i])) ? prev : widths)
+      const mobile = innerWidth <= 720
+      const badge = btn.querySelector('.navbadge')
+      // Final geometry, known before the label finishes expanding.
+      // Mobile: inactive tabs 50px, gap 3px, nav padding 8px sides.
+      // Desktop: button base 50px (padding 13+13 + icon 22 + border), label margin 10px.
+      const fin = mobile
+        ? { x: 8 + idx * 53, y: 6, w: nav.clientWidth - 16 - 212, h: btn.offsetHeight }
+        : { x: 0, y: btn.offsetTop, w: 50 + 10 + widths[idx] + (badge ? badge.offsetWidth + 10 : 0), h: btn.offsetHeight }
+      const navRect = nav.getBoundingClientRect()
+      const prevRect = ind.getBoundingClientRect()
+      const prev = { x: prevRect.left - navRect.left, y: prevRect.top - navRect.top, w: prevRect.width, h: prevRect.height }
+      ind.getAnimations().forEach(a => a.cancel())
+      ind.style.width = fin.w + 'px'
+      ind.style.height = fin.h + 'px'
+      ind.style.transform = `translate(${fin.x}px, ${fin.y}px)`
+      const moved = Math.abs(prev.x - fin.x) + Math.abs(prev.y - fin.y) + Math.abs(prev.w - fin.w) > 0.5
+      if (animate && indPlaced.current && moved && !reduceMotion &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        ind.animate([
+          { transform: `translate(${prev.x}px, ${prev.y}px) scale(${prev.w / fin.w}, ${prev.h / fin.h})` },
+          { transform: `translate(${fin.x}px, ${fin.y}px) scale(1, 1)` },
+        ], { duration: 340, easing: 'cubic-bezier(.65,0,.35,1)' })
+      }
+      indPlaced.current = true
+    }
+    place(true)
+    let lastW = nav.clientWidth, lastH = nav.clientHeight
+    const ro = new ResizeObserver(() => {
+      if (Math.abs(nav.clientWidth - lastW) < 0.5 && Math.abs(nav.clientHeight - lastH) < 0.5) return
+      lastW = nav.clientWidth; lastH = nav.clientHeight
+      place(false)
+    })
+    ro.observe(nav)
+    document.fonts?.ready.then(() => { if (alive && !ind.getAnimations().length) place(false) })
+    return () => { alive = false; ro.disconnect() }
+  }, [navPage, navBadgeCount, reduceMotion])
   const [highContrast, setHighContrast] = useState(() => load('ps-high-contrast', false))
   const [vibrate, setVibrate] = useState(() => load('ps-vibrate', true))
   const [profileNames, setProfileNames] = useState(() => migrateProfileNames(load('ps-profile-names', {})))
@@ -753,20 +794,12 @@ export default function App() {
         <Logo />
         <p className="side-tag">Snap it, hear it,<br />act on it.</p>
         <nav className="nav" aria-label="Main" ref={navRef}>
-          {navInd && <>
-            <span className="nav-indicator ghost" aria-hidden="true"
-              style={{ transform: `translate(${navInd.x}px, ${navInd.y}px)`, width: navInd.w, height: navInd.h }} />
-            <span className="nav-indicator" aria-hidden="true"
-              style={{ transform: `translate(${navInd.x}px, ${navInd.y}px)`, width: navInd.w, height: navInd.h }}>
-              <span key={page} className="nav-sheen" />
-            </span>
-          </>}
+          <span className="nav-indicator" aria-hidden="true" ref={indRef} />
           {navItems.map(([id, ic, lb], i) => (
-            <button key={id} style={{ '--i': i }} className={page === id ? 'on' : ''} aria-label={lb} title={lb} aria-current={page === id ? 'page' : undefined} onClick={() => goPage(id)}>
+            <button key={id} style={{ '--i': i, '--lbw': lbws[i] ? lbws[i] + 'px' : undefined }} className={navPage === id ? 'on' : ''} aria-label={lb} title={lb} aria-current={navPage === id ? 'page' : undefined} onClick={() => goPage(id)}>
               <span className="nav-ic">{id==='baca'?<EyeIcon size={27}/>:id==='pengeluaran'?<WalletIcon size={27}/>:id==='pengingat'?<BellIcon size={27}/>:<Icon name={ic} size={26} />}</span>
               <span className="nav-lb" aria-hidden="true">{lb}</span>
-              {page === id && <span key={page} className="nav-ripple" aria-hidden="true" />}
-              {id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge">{reminders.filter(r=>!r.done).length}</span>}
+              {id==='pengingat'&&reminders.filter(r=>!r.done).length>0&&<span className="navbadge" key={reminders.filter(r=>!r.done).length}>{reminders.filter(r=>!r.done).length}</span>}
             </button>
           ))}
         </nav>
@@ -1278,7 +1311,7 @@ export default function App() {
             <p className="insight reminder-insight">{reminders.filter(r=>!r.done).length} unfinished reminders from all your documents.</p>
             {reminders.filter(r=>r.mode==='obat'&&!r.done).length>1 && <p className="priceflag" role="alert">There are {reminders.filter(r=>r.mode==='obat'&&!r.done).length} active medicine reminders. Ask a pharmacist whether these medicines are safe to take together — PlainSight does not assess drug interactions.</p>}
             <button className="primary" onClick={()=>speak('Unfinished reminders: '+reminders.filter(r=>!r.done).map(r=>r.label+'. '+r.detail).join('. '))}><Volume2Icon size={28}/>Listen to All Reminders</button></section>}
-          {new Set(reminders.map(r=>r.profile||'Me')).size > 1 && <div className="chips" aria-label="Filter by family member">{['All','Me','Mother','Father','Child'].map(pr=><button key={pr} className={`chip ${profileFilter===pr?'on':''}`} style={{'--c':'#0B6B5E','--soft':'#E2F0EB'}} aria-pressed={profileFilter===pr} onClick={()=>setProfileFilter(pr)}>{pr==='All'?'All':pname(pr)}</button>)}</div>}
+          {new Set(reminders.map(r=>r.profile||'Me')).size > 1 && <div className="chips" aria-label="Filter by family member">{['All','Me','Mother','Father','Child'].map(pr=><button key={pr} className={`chip ${profileFilter===pr?'on':''}`} style={{'--c':'#223154','--soft':'#E6E8EC'}} aria-pressed={profileFilter===pr} onClick={()=>setProfileFilter(pr)}>{pr==='All'?'All':pname(pr)}</button>)}</div>}
           {reminders.filter(r=>profileFilter==='All'||(r.profile||'Me')===profileFilter).slice().sort((a,b)=>(a.done-b.done)||String(a.due||'9999').localeCompare(String(b.due||'9999'))).map(r => (
             <article id={`reminder-${r.id}`} className={`card row ${highlight?.kind==='reminder'&&highlight.id===r.id?'found':''}`} key={r.id}>
               <span className="modeicon" style={{ '--c': MODES[r.mode].color, '--soft': MODES[r.mode].soft }}><Icon name="clock" /></span>
@@ -1337,7 +1370,7 @@ export default function App() {
             <p className="setting-label">Currently active profile</p>
             <div className="chips" role="group" aria-label="Active profile">
               {['Me','Mother','Father','Child'].map(pr => (
-                <button key={pr} className={`chip ${profile === pr ? 'on' : ''}`} style={{ '--c': '#097163', '--soft': '#E3F3F1' }} aria-pressed={profile === pr} onClick={() => setProfile(pr)}>{pname(pr)}</button>
+                <button key={pr} className={`chip ${profile === pr ? 'on' : ''}`} style={{ '--c': '#233357', '--soft': '#E7E9EF' }} aria-pressed={profile === pr} onClick={() => setProfile(pr)}>{pname(pr)}</button>
               ))}
             </div>
             <p className="setting-label">Family nicknames</p>
@@ -1391,7 +1424,7 @@ export default function App() {
 
           <h2 className="settings-help-title" id="help">Help</h2>
           <p className="lead">A short guide to using PlainSight, right inside Settings.</p>
-          <section className="card result" style={{'--c':'#0B6B5E'}} lang="en">
+          <section className="card result" style={{'--c':'#223154'}} lang="en">
             <h2>PlainSight at a glance</h2>
             <p className="body">PlainSight photographs everyday text — medicine labels, food labels, bills, civic documents, shopping receipts, notice boards, food-stall menus, shop debt ledgers, family schedules, parcel labels, invitations, travel tickets, handwritten shopping lists, and electricity meters — then explains it in large, simple language, reads it aloud, flags expiry dates, allergens, and deadlines, and automatically turns it into a reminder, checklist, or expense record as soon as the scan finishes, with no manual save step. It is designed to run VisionPsy2 locally on the user's device, so health and identity documents never leave the phone. This public page is a labelled fictional demo; the local pipeline and honest RESULTS.md are in the repository for the 11–17 January 2027 submission window.</p>
           </section>

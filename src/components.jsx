@@ -33,7 +33,7 @@ export const itemVariants = {
 export function AutoReward() {
   const { reward } = useReward('ps-auto-reward', 'confetti', {
     elementCount: 42, spread: 62, startVelocity: 24, lifetime: 130,
-    colors: ['#0B6B5E', '#7FB8AC', '#D99A16', '#F3EDE0'],
+    colors: ['#223154', '#8A94AD', '#D99A16', '#F3EDE0'],
   })
   const fired = useRef(false)
   useEffect(() => {
