@@ -275,6 +275,31 @@ export default function App() {
   useEffect(() => save('ps-budget', budget), [budget])
   useEffect(() => save('ps-voice-rate', voiceRate), [voiceRate])
   useEffect(() => save('ps-reduce-motion', reduceMotion), [reduceMotion])
+  /* Round 33 (Junes): every icon draws itself when clicked / activated.
+     pathLength=1 normalises every stroke so one dash animation forms any
+     icon; a capture click listener replays it on the clicked control's
+     icons and lets it finish (a plain :active rule would cancel on
+     release). Reduced motion (setting or OS) skips it entirely. */
+  useEffect(() => {
+    const GEO = 'svg path, svg circle, svg rect, svg line, svg polyline, svg polygon'
+    const tag = root => root.querySelectorAll?.(GEO).forEach(el => el.setAttribute('pathLength', '1'))
+    tag(document)
+    const mo = new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) tag(n) })))
+    mo.observe(document.body, { childList: true, subtree: true })
+    const onClick = e => {
+      if (reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const host = e.target.closest?.('button, a, summary, label, [role="switch"], [cmdk-item]')
+      if (!host) return
+      host.querySelectorAll('svg').forEach(svg => {
+        svg.classList.remove('icon-drawing')
+        void svg.getBoundingClientRect() // restart the draw from zero
+        svg.classList.add('icon-drawing')
+        setTimeout(() => svg.classList.remove('icon-drawing'), 720)
+      })
+    }
+    addEventListener('click', onClick, true)
+    return () => { mo.disconnect(); removeEventListener('click', onClick, true) }
+  }, [reduceMotion])
   useEffect(() => save('ps-high-contrast', highContrast), [highContrast])
   useEffect(() => save('ps-vibrate', vibrate), [vibrate])
   useEffect(() => save('ps-profile-names', profileNames), [profileNames])

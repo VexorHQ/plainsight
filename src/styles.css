@@ -2769,3 +2769,221 @@ details[open]>summary::after{transform:rotate(225deg)}
   background-image:linear-gradient(180deg,#C9B98F,#7E6536)}
 @media(prefers-reduced-motion:reduce){.stage .empty-icon::before{animation:none}}
 .app.reduce-motion .stage .empty-icon::before{animation:none}
+
+/* ===== Round 33: every item modern + animated, icons draw themselves =====
+   Junes: some items still looked unmodern and had no animation, and every
+   icon must form itself (stroke-draw) when clicked/active. Audit found the
+   static remainder: record/history/reminder rows, summaries, inputs,
+   selects, labels, source/due badges, bar labels, insight/note lines,
+   glance + eco metrics, plan rows, receipt/label lines, footer. Each gets
+   a layered modern surface + entrance/hover/state motion below. Icon draw:
+   pathLength=1 (set in App) + one dash keyframe, replayed on click and on
+   becoming active (.on), staggered per stroke. Reduced motion: all off. */
+
+/* --- Icon stroke-draw: formed on click and on active --- */
+svg.icon-drawing path,svg.icon-drawing circle,svg.icon-drawing rect,
+svg.icon-drawing line,svg.icon-drawing polyline,svg.icon-drawing polygon,
+.on>svg path,.on>svg circle,.on>svg rect,.on>svg line,
+button.on svg path,button.on svg circle,button.on svg rect,
+.chip.on svg path,.chip.on svg circle{
+  stroke-dasharray:1;stroke-dashoffset:1;
+  animation:icondraw .58s var(--ease-out) forwards}
+svg.icon-drawing :nth-child(2),button.on svg :nth-child(2){animation-delay:70ms}
+svg.icon-drawing :nth-child(3),button.on svg :nth-child(3){animation-delay:140ms}
+svg.icon-drawing :nth-child(4),button.on svg :nth-child(4){animation-delay:210ms}
+svg.icon-drawing :nth-child(n+5),button.on svg :nth-child(n+5){animation-delay:280ms}
+@keyframes icondraw{0%{stroke-dashoffset:1;opacity:.25}
+  55%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+/* Filled dots inside icons pop in as the stroke completes */
+svg.icon-drawing [fill="currentColor"]{animation:iconfillpop .5s var(--ease-spring) .3s backwards}
+@keyframes iconfillpop{0%{opacity:0}60%{opacity:1}100%{opacity:1}}
+
+/* --- Rows (records / history / reminders): layered, staggered, alive --- */
+article.card.row,.card>.row{position:relative}
+article.card.row{animation:rowin .5s var(--ease-out) backwards;
+  transition:transform .3s var(--ease-spring),box-shadow .3s ease,border-color .25s ease}
+article.card.row:nth-of-type(2){animation-delay:60ms}
+article.card.row:nth-of-type(3){animation-delay:120ms}
+article.card.row:nth-of-type(4){animation-delay:180ms}
+article.card.row:nth-of-type(5){animation-delay:240ms}
+article.card.row:nth-of-type(n+6){animation-delay:300ms}
+@keyframes rowin{0%{opacity:0;transform:translateX(-16px) scale(.99)}
+  60%{opacity:1}100%{opacity:1;transform:none}}
+article.card.row::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;
+  border-radius:99px;background:linear-gradient(180deg,#C9B98F,#7E6536);
+  opacity:.0;transform:scaleY(.4);transition:opacity .25s ease,transform .35s var(--ease-spring)}
+@media(hover:hover) and (pointer:fine){
+  article.card.row:hover{transform:translateY(-3px)}
+  article.card.row:hover::before{opacity:1;transform:scaleY(1)}
+}
+.card .grow strong{transition:color .2s ease}
+.grow .done{position:relative;transition:opacity .3s ease}
+
+/* --- Badges: source / due / schedule chips become crafted pills --- */
+.source-badge,.due-badge,.schedule-chips span,.io-chip,.eco-live,.side-tag{
+  position:relative;overflow:hidden;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,0) 55%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(169,138,84,.28),0 3px 9px rgba(27,39,64,.10);
+  animation:badgein .45s var(--ease-spring) backwards;
+  transition:transform .25s var(--ease-spring),box-shadow .25s ease}
+.source-badge.auto{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(169,138,84,.55),0 4px 12px rgba(27,39,64,.16)}
+.due-badge.late{animation:badgein .45s var(--ease-spring) backwards,latepulse 2.2s ease-in-out .6s infinite}
+@keyframes badgein{0%{opacity:0;transform:translateY(6px) scale(.85)}
+  60%{opacity:1;transform:translateY(-1px) scale(1.05)}100%{opacity:1;transform:none}}
+@keyframes latepulse{0%,100%{box-shadow:0 0 0 0 rgba(169,60,40,.35)}
+  50%{box-shadow:0 0 0 6px rgba(169,60,40,0)}}
+.schedule-chips span:nth-child(2){animation-delay:70ms}
+.schedule-chips span:nth-child(3){animation-delay:140ms}
+
+/* --- Details/summary: crafted header, content unfolds --- */
+details.card>summary,details.catfix>summary,.manual-fallback>summary,.analytics>summary{
+  transition:transform .25s var(--ease-spring),color .2s ease;cursor:pointer}
+details.card>summary:hover,.manual-fallback>summary:hover,.analytics>summary:hover{transform:translateX(3px)}
+details[open]>*:not(summary){animation:detailsin .42s var(--ease-out) backwards}
+details[open]>*:not(summary):nth-child(3){animation-delay:60ms}
+details[open]>*:not(summary):nth-child(4){animation-delay:120ms}
+@keyframes detailsin{0%{opacity:0;transform:translateY(-8px)}
+  100%{opacity:1;transform:none}}
+
+/* --- Inputs / selects / labels: inset wells that lift on focus --- */
+input.search,select,.budget input,.manualgrid input,.rename-grid input{
+  transition:box-shadow .28s ease,border-color .22s ease,transform .28s var(--ease-spring),background-color .22s ease}
+input.search:focus,select:focus,.budget input:focus,.manualgrid input:focus,.rename-grid input:focus{
+  transform:translateY(-2px)}
+label{transition:color .2s ease}
+label:focus-within{color:#7E6536}
+.manualgrid label,.rename-grid label,.budget{animation:fieldin .42s var(--ease-out) backwards}
+.manualgrid label:nth-child(2),.rename-grid label:nth-child(2){animation-delay:70ms}
+.manualgrid label:nth-child(3),.rename-grid label:nth-child(3){animation-delay:140ms}
+.checklist label{transition:transform .22s var(--ease-spring),opacity .25s ease;border-radius:10px}
+.checklist label:hover{transform:translateX(3px)}
+.checklist label:has(input:checked){opacity:.62}
+.checklist small{transition:color .25s ease;font-weight:700}
+
+/* --- Charts: labels + values join the bar motion --- */
+.bar-label{animation:labelin .45s var(--ease-out) backwards;transition:transform .25s var(--ease-spring),color .2s ease}
+.bar-row:hover .bar-label{transform:translateX(3px);color:#7E6536}
+.bar-row strong{animation:labelin .45s var(--ease-out) 90ms backwards}
+@keyframes labelin{0%{opacity:0;transform:translateX(-10px)}100%{opacity:1;transform:none}}
+.chart h3,.analytics-body h3{animation:labelin .4s var(--ease-out) backwards}
+
+/* --- Insight / note / price-flag lines: brass-railed callouts --- */
+.insight,.priceflag,.quality,.warnbox{position:relative;overflow:hidden;
+  animation:calloutin .5s var(--ease-out) backwards;
+  transition:transform .28s var(--ease-spring),box-shadow .28s ease}
+.insight::before,.priceflag::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,#C9B98F,#7E6536)}
+.priceflag::before{background:linear-gradient(180deg,#C96A4A,#8F3B22)}
+@media(hover:hover) and (pointer:fine){.insight:hover,.priceflag:hover{transform:translateY(-2px)}}
+@keyframes calloutin{0%{opacity:0;transform:translateY(10px) scale(.99)}
+  100%{opacity:1;transform:none}}
+.lead{animation:calloutin .45s var(--ease-out) backwards}
+.note{transition:opacity .25s ease}
+
+/* --- Glance + eco metrics: numbers settle, cells lift --- */
+.glance>div,.eco-metrics>span,.eco-metrics>div{
+  animation:metricin .5s var(--ease-spring) backwards;
+  transition:transform .28s var(--ease-spring),box-shadow .28s ease}
+.glance>div:nth-child(2),.eco-metrics>*:nth-child(2){animation-delay:70ms}
+.glance>div:nth-child(3),.eco-metrics>*:nth-child(3){animation-delay:140ms}
+.glance>div:nth-child(4),.eco-metrics>*:nth-child(4){animation-delay:210ms}
+@media(hover:hover) and (pointer:fine){
+  .glance>div:hover,.eco-metrics>*:hover{transform:translateY(-3px) scale(1.02)}}
+@keyframes metricin{0%{opacity:0;transform:translateY(14px) scale(.94)}
+  60%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:none}}
+
+/* --- Priority plan rows + reasons --- */
+.eco-action{animation:rowin .5s var(--ease-out) backwards}
+.eco-action:nth-child(2){animation-delay:60ms}.eco-action:nth-child(3){animation-delay:120ms}
+.eco-action:nth-child(4){animation-delay:180ms}.eco-action:nth-child(5){animation-delay:240ms}
+.eco-reasons span,.eco-plan-sum>*{animation:badgein .45s var(--ease-spring) backwards}
+.eco-plan-group>h4,.eco-plan-head>*{animation:labelin .42s var(--ease-out) backwards}
+
+/* --- Receipt / label lines + field keys --- */
+.receipt-row,.labelcard p,.labelcard li{animation:fieldin .42s var(--ease-out) backwards}
+.receipt-row:nth-child(2){animation-delay:60ms}.receipt-row:nth-child(3){animation-delay:120ms}
+.receipt-row:nth-child(4){animation-delay:180ms}.receipt-row:nth-child(5){animation-delay:240ms}
+.field .fk{transition:transform .25s var(--ease-spring),color .2s ease}
+.field:hover .fk{transform:translateX(3px);color:#7E6536}
+.field .fv{transition:transform .25s var(--ease-spring)}
+.field:hover .fv{transform:scale(1.04)}
+
+/* --- Mode correction options, eco links, flow rows, tasks --- */
+.modebtn,.modeopt{animation:metricin .48s var(--ease-spring) backwards;
+  transition:transform .28s var(--ease-spring),box-shadow .28s ease,border-color .22s ease}
+.modeopt:nth-child(2){animation-delay:50ms}.modeopt:nth-child(3){animation-delay:100ms}
+.modeopt:nth-child(4){animation-delay:150ms}.modeopt:nth-child(5){animation-delay:200ms}
+.modeopt:nth-child(6){animation-delay:250ms}.modeopt:nth-child(7){animation-delay:300ms}
+@media(hover:hover) and (pointer:fine){
+  .modeopt:hover,.modebtn:hover{transform:translateY(-3px) scale(1.02)}}
+.eco-links em{animation:badgein .45s var(--ease-spring) backwards;
+  transition:transform .25s var(--ease-spring)}
+.eco-links em:nth-child(2){animation-delay:60ms}.eco-links em:nth-child(3){animation-delay:120ms}
+.eco-flow.static{animation:rowin .48s var(--ease-out) backwards}
+.eco-tasks li{transition:transform .25s var(--ease-spring)}
+.eco-tasks li:hover{transform:translateX(4px)}
+.eco-desc,.eco-who,.eco-summary,.eco-data-detail{animation:calloutin .45s var(--ease-out) backwards}
+
+/* --- Settings remainder: preview, help, rename, segmented labels --- */
+.setting-preview{animation:calloutin .5s var(--ease-out) backwards;
+  transition:transform .3s var(--ease-spring),box-shadow .3s ease}
+@media(hover:hover) and (pointer:fine){.setting-preview:hover{transform:translateY(-2px)}}
+.settings-card h2,.settings-help-title,.section-title{animation:labelin .42s var(--ease-out) backwards}
+.setting-label{transition:color .2s ease,transform .25s var(--ease-spring)}
+.setting-row:hover .setting-label{transform:translateX(3px)}
+.segmented button.on{animation:segpop .4s var(--ease-spring) backwards}
+@keyframes segpop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:none}}
+
+/* --- Palette / dialog / drawer items --- */
+.palette [cmdk-item]{animation:rowin .38s var(--ease-out) backwards}
+.palette [cmdk-item]:nth-child(2){animation-delay:40ms}
+.palette [cmdk-item]:nth-child(3){animation-delay:80ms}
+.palette [cmdk-item]:nth-child(4){animation-delay:120ms}
+.palette [cmdk-item]:nth-child(5){animation-delay:160ms}
+.palette-count,.palette-note,.drawer-title{animation:labelin .4s var(--ease-out) backwards}
+.dialog p,.drawer p{animation:calloutin .42s var(--ease-out) backwards}
+
+/* --- Footer + side notes + trust line --- */
+.sidefoot,.side-note,footer,.trust{animation:calloutin .5s var(--ease-out) .15s backwards}
+.trust svg{animation:trustpop .55s var(--ease-spring) .2s backwards}
+@keyframes trustpop{0%{transform:scale(.4) rotate(-16deg);opacity:0}
+  60%{transform:scale(1.2) rotate(5deg);opacity:1}100%{transform:none;opacity:1}}
+
+/* --- Chips container + profile chips settle as a group --- */
+.chips{animation:calloutin .42s var(--ease-out) backwards}
+.profiles button.on{animation:segpop .4s var(--ease-spring) backwards}
+
+/* --- Reduced motion: round-33 layers off, icons stay fully formed --- */
+@media(prefers-reduced-motion:reduce){
+  svg.icon-drawing path,svg.icon-drawing circle,svg.icon-drawing rect,
+  button.on svg path,button.on svg circle,.chip.on svg path,
+  article.card.row,.source-badge,.due-badge,.schedule-chips span,.io-chip,
+  details[open]>*:not(summary),.manualgrid label,.rename-grid label,.budget,
+  .bar-label,.bar-row strong,.insight,.priceflag,.quality,.warnbox,.lead,
+  .glance>div,.eco-metrics>*,.eco-action,.eco-reasons span,.receipt-row,
+  .modebtn,.modeopt,.eco-links em,.eco-flow.static,.setting-preview,
+  .segmented button.on,.palette [cmdk-item],.sidefoot,.side-note,.trust,
+  .chips,.profiles button.on{animation:none!important;stroke-dashoffset:0!important}
+  article.card.row,input.search,select,.checklist label,.field .fk,.field .fv,
+  .glance>div,.eco-metrics>*,.modeopt,.insight,.setting-preview{transition:none!important}
+}
+.app.reduce-motion svg.icon-drawing path,.app.reduce-motion svg.icon-drawing circle,
+.app.reduce-motion button.on svg path,.app.reduce-motion button.on svg circle,
+.app.reduce-motion article.card.row,.app.reduce-motion .source-badge,
+.app.reduce-motion .due-badge,.app.reduce-motion .insight,
+.app.reduce-motion .priceflag,.app.reduce-motion .glance>div,
+.app.reduce-motion .eco-metrics>*,.app.reduce-motion .eco-action,
+.app.reduce-motion .modeopt,.app.reduce-motion .palette [cmdk-item],
+.app.reduce-motion .chips,.app.reduce-motion .lead{animation:none!important;stroke-dashoffset:0!important}
+.eco-insights,.eco-insights-head,.eco-insight-grid{animation:calloutin .5s var(--ease-out) backwards}
+.eco-insights-head{animation-delay:60ms}.eco-insight-grid{animation-delay:120ms}
+a.skip{transition:transform .25s var(--ease-spring),opacity .2s ease}
+@media(prefers-reduced-motion:reduce){.eco-insights,.eco-insights-head,.eco-insight-grid{animation:none!important}}
+.app.reduce-motion .eco-insights,.app.reduce-motion .eco-insights-head,.app.reduce-motion .eco-insight-grid{animation:none!important}
+details.catfix{transition:transform .25s var(--ease-spring);animation:fieldin .42s var(--ease-out) backwards}
+.grow{animation:labelin .45s var(--ease-out) backwards;transition:transform .28s var(--ease-spring)}
+.navbadge{transition:transform .3s var(--ease-spring)}
+@media(prefers-reduced-motion:reduce){details.catfix,.grow{animation:none!important}}
+.app.reduce-motion details.catfix,.app.reduce-motion .grow{animation:none!important}
+summary{gap:10px}
+.catfix summary{padding-right:2px}
