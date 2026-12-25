@@ -867,7 +867,7 @@ export default function App() {
 
   return (
     <div className={`app ${big ? 'big' : ''} ${reduceMotion ? 'reduce-motion' : ''} ${highContrast ? 'high-contrast' : ''} theme-${resolvedTheme}`}><a className="skip" href="#isi">Skip to content</a>
-      <Toaster theme={resolvedTheme} position="top-center" toastOptions={{ style: { fontSize: 19, padding: '16px 20px', borderRadius: 16 } }} />
+      <Toaster theme={resolvedTheme} position="bottom-center" offset={{ bottom: 28 }} mobileOffset={{ bottom: 108, left: 12, right: 12 }} toastOptions={{ style: { fontSize: 16, padding: '14px 18px', borderRadius: 16 } }} />
       <div className="shell">
       <aside className="sidebar">
         <Logo />
@@ -892,6 +892,7 @@ export default function App() {
       <div className="maincol">
       <header className={`appbar ${headScroll.scrolled ? 'scrolled' : ''}`}>
         <Logo />
+        <span className="appbar-title">{pageTitle}</span>
         <span key={page} className="head-flash" aria-hidden="true" />
         <span className="head-progress" style={{ width: headScroll.pct + '%' }} aria-hidden="true" />
       </header>
@@ -1206,7 +1207,7 @@ export default function App() {
             </div>
             <div className="eco-grid">
               {ECOSYSTEM.map((sub, i) => (
-                <motion.article key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }} variants={itemVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} transition={{ delay: i * 0.06 }}>
+                <motion.article key={sub.id} className="eco-card" style={{ '--c': sub.color, '--i': i }} onClick={() => openRoom(sub.id)} variants={itemVariants} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-40px' }} transition={{ delay: i * 0.06 }}>
                   <span className="eco-ic"><Icon name={sub.icon} size={22} /></span>
                   <strong>{sub.name}</strong>
                   <small className="eco-who">{sub.forWho}</small>
@@ -1339,7 +1340,7 @@ export default function App() {
                   <strong className="fv">{rp(e.total)}</strong>
                 </div>
                 {e.items.map((it, i) => (
-                  <div className="field" key={i}><span className="fk">{it.name}</span><span className="fv" style={{ fontSize: 24 }}>{rp(it.price)}</span>
+                  <div className="field" key={i}><span className="fk">{it.name}</span><span className="fv item-price">{rp(it.price)}</span>
                     <details className="catfix"><summary>Automatic category: {it.category||classify(it.name)} · change if wrong</summary>
                       <select value={it.category||classify(it.name)} onChange={ev=>setItemCat(e.id,i,ev.target.value)} aria-label={`Category for ${it.name}`}>
                         {CATEGORIES.map(c=><option key={c}>{c}</option>)}
@@ -1528,7 +1529,7 @@ export default function App() {
 
       {(page !== 'baca' || ecoRoom) && <button className="fab" aria-label="Photograph a label or document" onClick={() => { setEcoRoom(null); goPage('baca'); setTimeout(() => dz.open(), 60) }}><CameraIcon size={32} /></button>}
       <Command.Dialog open={palette} onOpenChange={o => { setPalette(o); if (!o) setSearchQ('') }} label="Search PlainSight records" className="palette" shouldFilter={false}>
-        <Command.Input placeholder="Search content: rice, Mrs. Rose, medicine, clinic…" autoFocus value={searchQ} onValueChange={setSearchQ} />
+        <Command.Input placeholder="Search rice, medicine, clinic…" autoFocus value={searchQ} onValueChange={setSearchQ} />
         <p className="palette-note">Searches the content of your history, expense records, reminders, schedule, and debt ledger. To switch screens, use the menu below.</p>
         <Command.List>
           {searchTokens.length > 0 && (

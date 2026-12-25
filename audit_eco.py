@@ -121,7 +121,7 @@ def run(pw, name, viewport):
     # Search finds Learn content under its own group
     page.locator(".nav button[aria-label='Records']").click(); page.wait_for_timeout(680)
     page.get_by_role("button", name="Search all your records").click(); page.wait_for_timeout(500)
-    page.get_by_placeholder("Search content: rice, Mrs. Rose, medicine, clinic…").fill("homework")
+    page.get_by_placeholder("Search rice, medicine, clinic…").fill("homework")
     page.wait_for_timeout(600)
     assert page.get_by_text("Homework checklist", exact=False).count() >= 1
     assert page.get_by_text("Learn (", exact=False).count() >= 1
