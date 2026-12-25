@@ -1,45 +1,38 @@
 # RESULTS — PlainSight
 
-Status: menunggu run model lokal VisionPsy2 di jendela 11–17 Jan 2027.
-Belum ada hasil model nyata; contoh di demo publik bersifat fiktif dan tidak
-dipakai sebagai bukti. Pipeline: `pipeline/run_local.py` + `pipeline/prompts.json`.
+Status: awaiting the local VisionPsy2 model run in the 11–17 Jan 2027 window.
+There is no real model result yet; the public demo samples are fictional and
+are not used as evidence. Pipeline: `pipeline/run_local.py` +
+`pipeline/prompts.json`.
 
-Cara mengisi: jalankan `python3 pipeline/run_local.py --mode <mode> --image <foto>`
-untuk tiap contoh, tempel jawaban asli model apa adanya, tandai koreksi manusia.
+How to fill this in: run `python3 pipeline/run_local.py --mode <mode>
+--image <photo>` for each example, paste the model's raw answer as-is, and
+mark every human correction.
 
-## Contoh 1 — label obat (jelas)
+## Example 1 — medicine label (clear)
 
-- Gambar: _diisi saat run nyata_
-- Ekspektasi: nama, dosis tertulis, isi, kedaluwarsa terbaca persis.
-- Jawaban asli VisionPsy2: _belum ada_
-- Hasil akhir: _belum ada_
-- Koreksi manusia: _belum ada_
-- Latensi CPU: _belum diukur_
+- Image: _filled during the real run_
+- Expectation: name, written dosage, contents, and expiry read exactly.
+- Raw VisionPsy2 answer: _none yet_
+- Final result: _none yet_
+- Human corrections: _none yet_
+- CPU latency: _not measured yet_
 
-## Contoh 2 — surat/tagihan (jelas)
+## Example 2 — billing letter (clear)
 
-- Gambar: _diisi saat run nyata_
-- Ekspektasi: pengirim, kewajiban, jumlah, jatuh tempo terbaca persis.
-- Jawaban asli VisionPsy2: _belum ada_
-- Hasil akhir: _belum ada_
-- Koreksi manusia: _belum ada_
-- Latensi CPU: _belum diukur_
+- Image: _filled during the real run_
+- Expectation: sender, amount, and due date read exactly.
+- Raw VisionPsy2 answer: _none yet_
+- Final result: _none yet_
+- Human corrections: _none yet_
+- CPU latency: _not measured yet_
 
-## Contoh 3 — label makanan buram (kasus sulit)
+## Example 3 — blurry food label (hard case)
 
-- Gambar: _diisi saat run nyata, foto sengaja buram/miring_
-- Ekspektasi: alergen terbaca; field yang tidak terbaca harus `null`,
-  tidak dikarang.
-- Jawaban asli VisionPsy2: _belum ada_
-- Hasil akhir: _belum ada_
-- Koreksi manusia: _belum ada_
-- Perbaikan yang diharapkan dari Research: _diisi dari kegagalan nyata_
-- Latensi CPU: _belum diukur_
-
-## Ringkasan skor
-
-| Contoh | Field benar | Field total | Koreksi |
-|---|---|---|---|
-| 1 Obat | – | 4 | – |
-| 2 Surat | – | 4 | – |
-| 3 Buram | – | 4 | – |
+- Image: _filled during the real run_
+- Expectation: allergens and sugar read; the unreadable expiry field is
+  marked "not readable", never invented.
+- Raw VisionPsy2 answer: _none yet_
+- Final result: _none yet_
+- Human corrections: _none yet_
+- CPU latency: _not measured yet_
