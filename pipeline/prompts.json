@@ -1,1 +1,158 @@
-{"modes":{"dokumen":{"fields":["jenis","kepala_keluarga","anggota","diterbitkan"],"prompt":"Baca dokumen warga ini. Ekstrak jenis dokumen, kepala keluarga, jumlah anggota, dan tanggal diterbitkan. Jangan menyalin nomor identitas."},"makanan":{"fields":["produk","alergen","gula_g","kedaluwarsa"],"prompt":"Baca label makanan ini. Ekstrak nama produk, daftar alergen, gula total per sajian dalam gram, dan tanggal baik digunakan sebelum."},"menu":{"fields":["warung","item","jam_buka"],"prompt":"Baca menu warung ini. Ekstrak nama warung, daftar menu beserta harga rupiah, dan jam buka."},"obat":{"fields":["nama","dosis_tertulis","isi","kedaluwarsa"],"prompt":"Baca label obat ini. Ekstrak nama obat, dosis tertulis persis seperti tercetak, isi kemasan, dan tanggal kedaluwarsa."},"pengumuman":{"fields":["acara","tanggal","pukul","tempat","bawa"],"prompt":"Baca papan pengumuman ini. Ekstrak nama acara, hari dan tanggal, pukul, tempat, dan barang yang harus dibawa."},"struk":{"fields":["toko","tanggal","item","total","kembalian"],"prompt":"Baca struk belanja ini. Ekstrak nama toko, tanggal, daftar item beserta harga, total bayar, dan kembalian."},"surat":{"fields":["pengirim","kewajiban","jumlah","jatuh_tempo"],"prompt":"Baca surat/tagihan ini. Ekstrak pengirim, kewajiban, jumlah rupiah sebagai angka, dan tanggal jatuh tempo."}},"system":"Kamu pembaca dokumen lokal PlainSight. Baca gambar, jawab HANYA JSON valid sesuai skema mode. Field yang tidak terbaca isi null, jangan mengarang. Jangan memberi saran medis."}
+{
+    "modes": {
+        "arsip": {
+            "fields": [
+                "document",
+                "license_plate",
+                "annual_tax",
+                "tax_valid_until",
+                "registration_until"
+            ],
+            "prompt": "Read this important document. Extract the document type, license plate if printed, annual tax in rupiah, tax validity date, and registration validity date. Do not copy identity numbers."
+        },
+        "belanja": {
+            "fields": [
+                "items"
+            ],
+            "prompt": "Read this handwritten shopping list. Extract every item exactly as written."
+        },
+        "dokumen": {
+            "fields": [
+                "type",
+                "head_of_family",
+                "members",
+                "issued"
+            ],
+            "prompt": "Read this civic document. Extract the document type, head of family, number of members, and issue date. Do not copy identity numbers."
+        },
+        "jadwal": {
+            "fields": [
+                "events"
+            ],
+            "prompt": "Read this family schedule. Extract every event with its day, name, and time."
+        },
+        "makanan": {
+            "fields": [
+                "product",
+                "allergens",
+                "sugar_g",
+                "expires"
+            ],
+            "prompt": "Read this food label. Extract the product name, the allergen list, total sugar per serving in grams, and the best-before date."
+        },
+        "menu": {
+            "fields": [
+                "eatery",
+                "items",
+                "opening_hours"
+            ],
+            "prompt": "Read this eatery menu. Extract the eatery name, menu items with rupiah prices, and opening hours."
+        },
+        "meteran": {
+            "fields": [
+                "reading_kwh",
+                "capacity_va",
+                "date"
+            ],
+            "prompt": "Read this electricity meter. Extract the kWh reading as a number, the capacity in VA if printed, and the reading date if printed."
+        },
+        "nilai": {
+            "fields": [
+                "grades",
+                "math_target",
+                "meeting"
+            ],
+            "prompt": "Read this semester report card. Extract the grades per subject, the target for the subject below target if printed, and the parent-teacher meeting date."
+        },
+        "obat": {
+            "fields": [
+                "name",
+                "written_dosage",
+                "contents",
+                "expires"
+            ],
+            "prompt": "Read this medicine label. Extract the medicine name, the written dosage exactly as printed, the pack contents, and the expiry date."
+        },
+        "paket": {
+            "fields": [
+                "courier",
+                "tracking",
+                "contents",
+                "estimated_arrival"
+            ],
+            "prompt": "Read this parcel label. Extract the courier, tracking code, contents if printed, and estimated arrival date."
+        },
+        "pelajaran": {
+            "fields": [
+                "due",
+                "homework",
+                "bring",
+                "parent_task"
+            ],
+            "prompt": "Read this homework note from school. Extract the due day, homework tasks, items to bring, and any parent task."
+        },
+        "pengumuman": {
+            "fields": [
+                "event",
+                "date",
+                "time",
+                "place",
+                "bring"
+            ],
+            "prompt": "Read this notice board. Extract the event name, day and date, time, place, and items to bring."
+        },
+        "stok": {
+            "fields": [
+                "out_of_stock",
+                "running_low",
+                "enough"
+            ],
+            "prompt": "Read these shop stock notes. Extract out-of-stock items, running-low items with quantities, and items that are still enough."
+        },
+        "struk": {
+            "fields": [
+                "store",
+                "date",
+                "items",
+                "total",
+                "change"
+            ],
+            "prompt": "Read this shopping receipt. Extract the store name, date, item list with prices, total paid, and change."
+        },
+        "surat": {
+            "fields": [
+                "sender",
+                "obligation",
+                "amount",
+                "due_date"
+            ],
+            "prompt": "Read this letter or bill. Extract the sender, the obligation, the amount in rupiah as a number, and the due date."
+        },
+        "tiket": {
+            "fields": [
+                "route",
+                "departs",
+                "seat",
+                "code"
+            ],
+            "prompt": "Read this travel ticket. Extract the route, departure date and time, seat, and booking code."
+        },
+        "undangan": {
+            "fields": [
+                "event",
+                "date",
+                "time",
+                "place"
+            ],
+            "prompt": "Read this invitation. Extract the event, date, time, and place."
+        },
+        "utang": {
+            "fields": [
+                "receivables",
+                "total_unpaid"
+            ],
+            "prompt": "Read this shop debt book. Extract each person's unpaid balance and the total unpaid amount in rupiah."
+        }
+    },
+    "system": "You are PlainSight's local document reader. Read the image and answer ONLY with valid JSON matching the mode schema. Set unreadable fields to null; never invent values. Do not give medical advice. Never copy identity numbers."
+}

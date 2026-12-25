@@ -133,26 +133,42 @@ const withCats = e => ({...e,
   items: e.items.map(it => ({...it, category: LEGACY_CATEGORIES[it.category] || it.category || classify(it.name)}))})
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
-const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage full: keep the app alive, data stays in memory */ } }
 /* Ronde 34 bugfix: local (not UTC) calendar dates — toISOString() is still
    yesterday in local time until 07:00, which broke "today", month, and deadlines. */
 const localDateStr = (t = Date.now()) => { const d = new Date(t)
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 const uid = () => Date.now() * 1000 + Math.floor(Math.random() * 1000)
 /* Corrupt or hand-edited storage/backup must never crash the app. */
-const saneExpenses = v => (Array.isArray(v) ? v : []).filter(e => e && typeof e === 'object')
-  .map(e => withCats({ ...e, id: e.id ?? uid(), date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? e.date : localDateStr(),
+const saneDate = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return null
+  const d = new Date(v + 'T00:00:00'); return isNaN(d) || localDateStr(d.getTime()) !== v ? null : v }
+const dedupeIds = rows => { const seen = new Set(); return rows.map(r => {
+  if (seen.has(r.id)) r = { ...r, id: uid() }; seen.add(r.id); return r }) }
+const saneExpenses = v => dedupeIds((Array.isArray(v) ? v : []).filter(e => e && typeof e === 'object')
+  .map(e => withCats({ ...e, id: e.id ?? uid(), date: saneDate(e.date) || localDateStr(),
     store: String(e.store || 'Manual entry'), total: Math.max(0, Number(e.total) || 0),
     items: (Array.isArray(e.items) ? e.items : []).filter(it => it && typeof it === 'object')
-      .map(it => ({ ...it, name: String(it.name || 'Item'), price: Math.max(0, Number(it.price) || 0) })) }))
-const saneReminders = v => (Array.isArray(v) ? v : []).filter(r => r && typeof r === 'object' && MODES[r.mode])
+      .map(it => ({ ...it, name: String(it.name || 'Item'), price: Math.max(0, Number(it.price) || 0) })) })))
+const saneReminders = v => dedupeIds((Array.isArray(v) ? v : []).filter(r => r && typeof r === 'object' && MODES[r.mode])
   .map(r => ({ ...r, id: r.id ?? uid(), label: String(r.label || 'Reminder'), detail: String(r.detail || ''),
     done: !!r.done, profile: migrateProfile(r.profile),
-    due: /^\d{4}-\d{2}-\d{2}$/.test(r.due || '') ? r.due : null,
+    due: saneDate(r.due),
     checklist: (Array.isArray(r.checklist) ? r.checklist : []).filter(c => c && typeof c === 'object')
-      .map(c => ({ label: String(c.label || ''), done: !!c.done })) }))
-const saneHistory = v => (Array.isArray(v) ? v : []).filter(h => h && typeof h === 'object' && MODES[h.mode])
-  .map(h => ({ ...h, id: h.id ?? uid(), title: String(h.title || ''), when: String(h.when || '') }))
+      .map(c => ({ label: String(c.label || ''), done: !!c.done })) })))
+const saneHistory = v => dedupeIds((Array.isArray(v) ? v : []).filter(h => h && typeof h === 'object' && MODES[h.mode])
+  .map(h => ({ ...h, id: h.id ?? uid(), title: String(h.title || ''), when: String(h.when || '') })))
+/* Imported/stored flows and snoozes are sanitized too: a hand-edited backup
+   with object values must not crash rendering. */
+const ECO_IDS = ['baca','dompet','sehat','keluarga','usaha','warga','belajar']
+const saneFlows = v => dedupeIds((Array.isArray(v) ? v : [])
+  .filter(f => f && typeof f === 'object' && ECO_IDS.includes(f.from) && ECO_IDS.includes(f.to))
+  .map(f => ({ id: f.id ?? uid(), from: f.from, to: f.to, mode: MODES[f.mode] ? f.mode : 'dokumen',
+    depth: f.depth === 2 ? 2 : 1, what: String(f.what || ''), title: String(f.title || ''),
+    when: String(f.when || ''), profile: migrateProfile(f.profile) }))).slice(0, 90)
+const saneSnooze = v => Object.fromEntries(Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+  .map(([k, val]) => [({ 'turunan-kulakan':'derived-stockup', 'turunan-anggaran':'derived-budget', 'turunan-harga':'derived-price', 'turunan-obat':'derived-medicine' })[k] || k, saneDate(val)])
+  .filter(([, val]) => val))
+const saneMoney = v => { const n = Number(v); return Number.isFinite(n) ? Math.min(1e12, Math.max(0, n)) : 0 }
 
 const PAGE_ORDER = ['baca', 'pengeluaran', 'riwayat', 'pengingat', 'pengaturan']
 
@@ -170,7 +186,7 @@ export default function App() {
     setNavPage(id)
     startTransition(() => { setEcoRoom(null); setPage(id) })
   }
-  const [big, setBig] = useState(() => load('ps-big', false))
+  const [big, setBig] = useState(() => load('ps-big', false) === true)
   const [sample, setSample] = useState(null)
   const [photo, setPhoto] = useState(null)
   const [mode, setMode] = useState('obat')
@@ -186,14 +202,14 @@ export default function App() {
   const [catFilter, setCatFilter] = useState('All')
   const [autoResult, setAutoResult] = useState(null) // proof of the automatic record from a scan
   const [scanRun, setScanRun] = useState(0)
-  const [budget, setBudget] = useState(() => load('ps-budget', 0))
+  const [budget, setBudget] = useState(() => saneMoney(load('ps-budget', 0)))
   const [query, setQuery] = useState('')
   const [editIdx, setEditIdx] = useState(null)
   const [editVal, setEditVal] = useState('')
   const [manual, setManual] = useState({name:'',price:'',store:'Manual entry'})
   const [photoQ, setPhotoQ] = useState(null)
-  const [voiceRate, setVoiceRate] = useState(() => load('ps-voice-rate', load('ps-slow-voice', true) ? 0.82 : 1))
-  const [reduceMotion, setReduceMotion] = useState(() => load('ps-reduce-motion', false))
+  const [voiceRate, setVoiceRate] = useState(() => { const v = load('ps-voice-rate', load('ps-slow-voice', true) ? 0.82 : 1); return [0.82, 1, 1.18].includes(v) ? v : 0.82 })
+  const [reduceMotion, setReduceMotion] = useState(() => load('ps-reduce-motion', false) === true)
   /* Round 32: name under the icon. Every tab keeps one fixed size with the
      label slot reserved under the icon, so nothing expands or shifts: the
      active name fades/rises in (transform + opacity), the icon glides up
@@ -241,11 +257,11 @@ export default function App() {
     document.fonts?.ready.then(() => { if (alive && !ind.getAnimations().length) place(false) })
     return () => { alive = false; ro.disconnect() }
   }, [navPage, navBadgeCount, reduceMotion])
-  const [highContrast, setHighContrast] = useState(() => load('ps-high-contrast', false))
-  const [vibrate, setVibrate] = useState(() => load('ps-vibrate', true))
+  const [highContrast, setHighContrast] = useState(() => load('ps-high-contrast', false) === true)
+  const [vibrate, setVibrate] = useState(() => load('ps-vibrate', true) !== false)
   const [profileNames, setProfileNames] = useState(() => migrateProfileNames(load('ps-profile-names', {})))
   const [wipeOpen, setWipeOpen] = useState(false)
-  const [theme, setTheme] = useState(() => load('ps-theme', 'system'))
+  const [theme, setTheme] = useState(() => { const v = load('ps-theme', 'system'); return ['system','light','dark'].includes(v) ? v : 'system' })
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)')
@@ -253,17 +269,16 @@ export default function App() {
     mq.addEventListener('change', on); return () => mq.removeEventListener('change', on)
   }, [])
   const resolvedTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
-  const [autoSpeak, setAutoSpeak] = useState(() => load('ps-auto-speak', true))
+  const [autoSpeak, setAutoSpeak] = useState(() => load('ps-auto-speak', true) !== false)
   const [expQuery, setExpQuery] = useState('')
   const [palette, setPalette] = useState(false)
   const [searchQ, setSearchQ] = useState('')
   const [highlight, setHighlight] = useState(null) // {kind, id} of the opened search result card
   const [profile, setProfile] = useState(() => migrateProfile(load('ps-profile', 'Me')))
   const [ecoRoom, setEcoRoom] = useState(null) // open ecosystem sub-project room
-  const [flows, setFlows] = useState(() => { const f = load('ps-flows', []); return Array.isArray(f) ? f.filter(x => x && x.from && x.to) : [] }) // proof of data flows between sub-projects
+  const [flows, setFlows] = useState(() => saneFlows(load('ps-flows', []))) // proof of data flows between sub-projects
   const [ecoFilter, setEcoFilter] = useState('all') // filter the flow feed by sub-project
-  const [actionSnooze, setActionSnooze] = useState(() => Object.fromEntries(Object.entries(load('ps-action-snooze', {}))
-    .map(([k, v]) => [({ 'turunan-kulakan':'derived-stockup', 'turunan-anggaran':'derived-budget', 'turunan-harga':'derived-price', 'turunan-obat':'derived-medicine' })[k] || k, v]))) // plan actions snoozed until a date
+  const [actionSnooze, setActionSnooze] = useState(() => saneSnooze(load('ps-action-snooze', {}))) // plan actions snoozed until a date
   const [showSnoozed, setShowSnoozed] = useState(false)
   const [profileFilter, setProfileFilter] = useState('All')
   const [headScroll, setHeadScroll] = useState({ scrolled: false, pct: 0 })
@@ -366,14 +381,15 @@ export default function App() {
   })
 
   const pickSample = s => {
-    setSample(s); setPhoto(null); setMode(s.mode); setDetected({ mode: s.mode, confidence: s.confidence, source: 'sample' }); setConfirmDose(false); setCorrected({}); setAutoResult(null)
+    setSample(s); setPhoto(old => { if (old) URL.revokeObjectURL(old); return null })
+    setMode(s.mode); setDetected({ mode: s.mode, confidence: s.confidence, source: 'sample' }); setConfirmDose(false); setCorrected({}); setAutoResult(null)
     setTimeout(() => document.getElementById('stage-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
-    startRead(s)
+    startRead(s, false, true)
   }
 
-  const startRead = (nextSample = sample, hasPhoto = !!photo) => {
+  const startRead = (nextSample = sample, hasPhoto = !!photo, freshPick = false) => {
     if (!nextSample && !hasPhoto) { toast.error('Choose a photo or a sample first.'); return }
-    if (nextSample && nextSample === sample && mode !== nextSample.mode) {
+    if (!freshPick && nextSample && nextSample === sample && mode !== nextSample.mode) {
       toast.error('Detection was corrected to ' + MODES[mode].label + ', but this demo sample is a ' +
         MODES[nextSample.mode].label + '. Tap the matching sample so the record is not filed under the wrong type.')
       return
@@ -557,7 +573,8 @@ export default function App() {
   const exportCsv = () => {
     const rows = [['date', 'store', 'item', 'category', 'item_price', 'receipt_total']]
     expenses.forEach(e => e.items.forEach(it => rows.push([e.date, e.store, it.name, it.category || classify(it.name), it.price, e.total])))
-    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const csvCell = c => { const v = String(c); return `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"` }
+    const csv = rows.map(r => r.map(csvCell).join(',')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }))
     a.download = 'plainsight-expenses.csv'; a.click(); URL.revokeObjectURL(a.href)
@@ -587,9 +604,9 @@ export default function App() {
       const old = { history, reminders, expenses, budget, flows, actionSnooze,
         settings: { big, autoSpeak, voiceRate, reduceMotion, highContrast, vibrate, profile, profileNames, theme } }
       setHistory(saneHistory(data.history).slice(0, 30)); setReminders(saneReminders(data.reminders))
-      if (Array.isArray(data.flows)) setFlows(data.flows.filter(x => x && x.from && x.to).slice(0, 90))
-      if (data.actionSnooze && typeof data.actionSnooze === 'object' && !Array.isArray(data.actionSnooze)) setActionSnooze(data.actionSnooze)
-      setExpenses(saneExpenses(data.expenses)); setBudget(Math.max(0, Number(data.budget) || 0))
+      if (Array.isArray(data.flows)) setFlows(saneFlows(data.flows))
+      if (data.actionSnooze) setActionSnooze(saneSnooze(data.actionSnooze))
+      setExpenses(saneExpenses(data.expenses)); setBudget(saneMoney(data.budget))
       if (data.settings) { const st=data.settings
         if (typeof st.big==='boolean') setBig(st.big)
         if (typeof st.autoSpeak==='boolean') setAutoSpeak(st.autoSpeak)
@@ -678,11 +695,12 @@ export default function App() {
   const remByModes = modes => activeRem.filter(r => modes.includes(r.mode))
   const parseRp = text => { const m = String(text).match(/total\s*Rp([\d.,]+)/i) || String(text).match(/Rp([\d.,]+)/); return m ? Number(m[1].replace(/[.,]/g, '')) : 0 }
   const piutangTotal = remByModes(['utang']).reduce((a, r) => a + parseRp(r.detail), 0)
-  const kewajibanTotal = remByModes(['surat']).reduce((a, r) => a + parseRp(r.detail), 0)
+  const kewajibanTotal = remByModes(['surat', 'arsip']).reduce((a, r) => a + parseRp(r.detail), 0)
   const stokChecklist = remByModes(['stok']).flatMap(r => r.checklist || [])
   const priceOf = name => {
-    const w = name.toLowerCase().split(' ')[0]
-    const hit = expenses.flatMap(e => e.items).find(it => it.name.toLowerCase().includes(w))
+    const w = name.toLowerCase().split(' ')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const re = new RegExp('\\b' + w + 's?\\b')
+    const hit = expenses.flatMap(e => e.items).find(it => re.test(it.name.toLowerCase()))
     return hit ? hit.price : 0
   }
   const kulakanEstimate = stokChecklist.filter(c => !c.done).reduce((a, c) => a + priceOf(c.label), 0)
@@ -1276,7 +1294,7 @@ export default function App() {
                 return <p className="insight">Biggest expense category: <strong>{top?top[0]:'-'}</strong> {top?rp(top[1]):''}. Average per recorded day {rp(Math.round(Object.values(byDay).reduce((a,b)=>a+b,0)/days))}.</p>})()}
               <label className="budget">Monthly shopping budget (Rp)
                 <input type="number" inputMode="numeric" min="0" step="50000" value={budget||''} placeholder="e.g. 1500000"
-                  onChange={e=>setBudget(Math.max(0,Number(e.target.value)||0))} aria-label="Monthly shopping budget in rupiah" />
+                  onChange={e=>setBudget(saneMoney(e.target.value))} aria-label="Monthly shopping budget in rupiah" />
               </label>
               {budget>0&&(()=>{const total=monthSpent;const pct=Math.round(total/budget*100);const barPct=Math.min(100,pct);
                 return <div className="budgetbar" role="img" aria-label={`${pct} percent of this month's budget used`}>
@@ -1340,7 +1358,7 @@ export default function App() {
               <label>Store / source<input className="search" value={manual.store} onChange={e=>setManual({...manual,store:e.target.value})} /></label>
             </div>
             <button className="ghost wide" onClick={()=>{
-              const price=Math.max(0,Number(manual.price)||0)
+              const price=saneMoney(manual.price)
               if(!manual.name.trim()||!price){toast.error('Enter the item name and price first.');return}
               const today=localDateStr()
               setExpenses(x=>[withCats({id:uid(),date:today,store:manual.store.trim()||'Manual entry',total:price,source:'manual-fallback',items:[{name:manual.name.trim(),price}]}),...x])
@@ -1383,10 +1401,10 @@ export default function App() {
                   return <span className={`due-badge ${days<0?'late':days<=7?'soon':''}`}>{days<0?`${-days} day${-days===1?'':'s'} overdue`:days===0?'Today':`in ${days} day${days===1?'':'s'}`}</span>})()}
                 {r.mode==='obat' && <span className="schedule-chips"><span>Morning after food</span><span>Midday after food</span><span>Evening after food</span></span>}
                 {!!r.checklist?.length && <span className="checklist">{r.checklist.map((item,idx)=>(
-                  <label key={idx}><input type="checkbox" checked={item.done} onChange={()=>setReminders(reminders.map(x=>x.id!==r.id?x:{...x,checklist:x.checklist.map((y,j)=>j===idx?{...y,done:!y.done}:y),done:x.checklist.every((y,j)=>j===idx?!y.done:y.done)}))} />{item.label}</label>))}
+                  <label key={idx}><input type="checkbox" checked={item.done} onChange={()=>setReminders(rs=>rs.map(x=>x.id!==r.id?x:{...x,checklist:x.checklist.map((y,j)=>j===idx?{...y,done:!y.done}:y),done:x.checklist.every((y,j)=>j===idx?!y.done:y.done)}))} />{item.label}</label>))}
                   <small>{r.checklist.filter(i=>i.done).length} of {r.checklist.length} ready</small></span>}
               </div>
-              <button className="fix" onClick={() => setReminders(reminders.map(x => x.id === r.id ? { ...x, done: !x.done } : x))}><Icon name="check" size={24} />{r.done ? 'Reopen' : 'Done'}</button>
+              <button className="fix" onClick={() => setReminders(rs => rs.map(x => x.id === r.id ? { ...x, done: !x.done, checklist: (x.checklist || []).map(c => ({ ...c, done: !x.done })) } : x))}><Icon name="check" size={24} />{r.done ? 'Reopen' : 'Done'}</button>
               <button className="fix danger" aria-label={`Delete reminder ${r.label}`} onClick={() => { const old=reminders; setReminders(reminders.filter(x=>x.id!==r.id)); toast('Reminder deleted.',{action:{label:'Undo',onClick:()=>setReminders(old)}}) }}>Delete</button>
             </article>
           ))}
@@ -1455,7 +1473,7 @@ export default function App() {
             <h2>Records and reminders</h2>
             <label className="budget">Monthly shopping budget (Rp)
               <input type="number" inputMode="numeric" min="0" step="50000" value={budget || ''} placeholder="e.g. 1500000"
-                onChange={e => setBudget(Math.max(0, Number(e.target.value) || 0))} aria-label="Monthly shopping budget in rupiah" />
+                onChange={e => setBudget(saneMoney(e.target.value))} aria-label="Monthly shopping budget in rupiah" />
             </label>
             <p className="note">Used by the budget chart in Expense Records. Leave it empty if you do not want a budget.</p>
             <SettingSwitch title="Vibrate when a scan finishes" desc="The phone vibrates once as soon as an automatic record or reminder is saved." checked={vibrate} onChange={v => { setVibrate(v); if (v) navigator.vibrate?.(60) }} />
@@ -1569,7 +1587,7 @@ export default function App() {
             <button className="primary" onClick={() => {
               if (!editVal.trim()) { toast.error('The correction cannot be empty.'); return }
               const field = fields[editIdx]
-              setFields(fields.map((f, i) => i === editIdx ? { ...f, v: editVal, amount: undefined } : f))
+              setFields(fields.map((f, i) => i === editIdx ? { ...f, v: editVal.trim(), amount: undefined } : f))
               setCorrected(c => ({ ...c, [editIdx]: true })); setEditIdx(null)
               if (autoResult?.kind === 'reminder' && autoResult.status !== 'undone' && field?.v) {
                 setReminders(x => x.map(r => r.id !== autoResult.id ? r : {
@@ -1579,12 +1597,13 @@ export default function App() {
                 }))
               }
               if (autoResult?.kind === 'expense' && autoResult.status !== 'undone') {
-                const amount = Number(editVal.replace(/[^0-9]/g, ''))
+                const amount = saneMoney(editVal.replace(/[^0-9]/g, ''))
                 setExpenses(x => x.map(e => e.id !== autoResult.id ? e : {
                   ...e,
-                  store: /store|shop|toko/i.test(field?.k || '') ? editVal : e.store,
+                  store: /store|shop|toko/i.test(field?.k || '') ? editVal.trim() : e.store,
                   total: /total/i.test(field?.k || '') && amount ? amount : e.total,
                 }))
+                setAutoResult(r => r && r.kind === 'expense' ? { ...r, detail: `${/store|shop|toko/i.test(field?.k || '') ? editVal.trim() : r.detail.split(' · ')[0]} · ${rp(/total/i.test(field?.k || '') && amount ? amount : (r.payload?.total || 0))} · corrected by you` } : r)
               }
               toast.success('Correction applied and the automatic record updated too.')
             }}>Apply Correction</button>

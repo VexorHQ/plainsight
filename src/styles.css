@@ -1,4 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap');
+/* Fonts self-hosted (OFL) in public/fonts: the app must work fully
+   offline on-device; no Google Fonts CDN request. */
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url('../fonts/AtkinsonHyperlegible-400.ttf') format('truetype')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/AtkinsonHyperlegible-700.ttf') format('truetype')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/JetBrainsMono-600.ttf') format('truetype')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/JetBrainsMono-700.ttf') format('truetype')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/PlusJakartaSans-600.ttf') format('truetype')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/PlusJakartaSans-700.ttf') format('truetype')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:800;font-display:swap;src:url('../fonts/PlusJakartaSans-800.ttf') format('truetype')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/Sora-600.ttf') format('truetype')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/Sora-700.ttf') format('truetype')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:800;font-display:swap;src:url('../fonts/Sora-800.ttf') format('truetype')}
 /* PlainSight — Siang Jernih, app shell. Token dulu, baru komponen. */
 :root{
   --ink:#1E232F; --ink-2:#3E4963; --ink-3:#656F86;
@@ -3111,3 +3122,19 @@ summary{gap:10px}
    confetti/trail respect the in-app reduce-motion setting too. */
 .glance strong{display:block}
 .app.reduce-motion .border-trail{display:none}
+
+/* ===== Round 35: "Fictional sample" stamp clear of the scanner frame =====
+   Junes: the stamp was covered by the frame. It used to sit at top:-14px
+   on the label card, i.e. half outside the card, exactly where the stage
+   bezel and the top-right corner bracket (z-index 3) paint over it, and
+   the stage's overflow:hidden clipped the rest. The stamp now lives fully
+   inside the card: clear of the bezel, the brass hairline and both corner
+   arms, with reserved space above the sample text so it never covers the
+   heading either. Same geometry for every sample. */
+.stage .labelcard{padding-top:60px}
+.stage .demo-tag{top:18px;right:40px;z-index:6;white-space:nowrap;line-height:1.25;
+  transform:rotate(1.5deg)}
+@media(max-width:640px){
+  .stage .labelcard{padding-top:56px}
+  .stage .demo-tag{top:16px;right:38px;font-size:14px;padding:5px 12px}
+}
